@@ -121,13 +121,16 @@
     #startGameBtn:hover {
       background: linear-gradient(135deg, #ff7b7b, #ff9d66);
     }
+    .warn-text {
+      font-size: 0.82rem; color: #ff7675; min-height: 18px; font-weight: 600;
+    }
     .start-hint {
       font-size: 0.78rem; color: #959eb8; margin-top: 6px;
     }
 
     #finalScoreText { font-size: 1.2rem; margin: 0 0 16px; color: #ffd166; font-weight: 800; }
     #submitScoreBtn { background: #00b894; border: none; padding: 11px; font-size: 0.96rem; border-radius: 12px; }
-    #submitStatus { font-size: 0.82rem; color: #81ecec; min-height: 18px; }
+    #submitStatus { font-size: 0.82rem; color: #81ecec; min-height: 18px; font-weight: 600; }
     #modalRestartBtn { background: #ff6b6b; font-size: 1rem; padding: 11px 28px; border: none; border-radius: 12px; }
 
     .side-column { display: flex; flex-direction: column; gap: 16px; width: 280px; max-width: 94vw; }
@@ -204,6 +207,7 @@
           </p>
           <div class="input-card">
             <input type="text" id="startNicknameInput" maxlength="12" placeholder="닉네임 입력 (미입력 시 익명)" />
+            <div class="warn-text" id="startWarnText"></div>
             <button id="startGameBtn">🎮 게임 시작</button>
           </div>
           <span class="start-hint">클릭 또는 터치해서 멤버를 떨어뜨리세요</span>
@@ -244,7 +248,28 @@
   </div>
 
   <script>
-    const RANKING_API_URL = "https://script.google.com/macros/s/AKfycbz9yjjwFtE5Xfd5AAxEK4trtdQrnhHN9ymjqDq3Y-44iAGyJqUdZ6sNfqf_4VgL_bGMtg/exec";
+    const RANKING_API_URL = "https://script.google.com/macros/s/AKfycbx8WWFOnr_-CJ8QCboUrN1xm4NKudytgCKEd-lyPxGcMxdYKTKwJFiqjeG_ifbHMKtfHA/exec";
+
+    const BANNED_WORDS = [
+      "섹스", "야동", "보지", "자지", "성교", "자위", "정액", "유두", "음란", "변태",
+      "강간", "성폭행", "근친", "노출", "폰섹", "조건만남", "원조교제", "창녀", "걸레",
+      "후장", "애널", "오랄", "펠라", "딸딸이", "섹파", "스팽", "페티쉬", "에로",
+      "성기", "음경", "질내", "사정", "오르가즘", "발기", "포르노", "야짤", "망가",
+      "av", "sex", "porn", "fuck", "bitch", "dick", "pussy", "cock", "cum", "nude", "hentai",
+      "시발", "씨발", "병신", "개새끼", "애미", "느금마", "좆", "존나"
+    ];
+
+    function isCleanNickname(rawName) {
+      const normalized = String(rawName || "")
+        .toLowerCase()
+        .replace(/[\s\-_.,!@#$%^&*()0-9]/g, "");
+      for (let i = 0; i < BANNED_WORDS.length; i++) {
+        if (normalized.indexOf(BANNED_WORDS[i]) !== -1) {
+          return false;
+        }
+      }
+      return true;
+    }
 
     const CHARACTERS = [
       { level: 1,  name: "피티",  base: "1 피티",  radius: 18,  score: 2,   color: "#ff7675", zoom: 1.05 },
@@ -324,6 +349,7 @@
 
     const startModal = document.getElementById("startModal");
     const startNicknameInput = document.getElementById("startNicknameInput");
+    const startWarnText = document.getElementById("startWarnText");
     const startGameBtn = document.getElementById("startGameBtn");
     const playerBadge = document.getElementById("playerBadge");
     const nicknameInput = document.getElementById("nicknameInput");
@@ -333,6 +359,7 @@
 
     let isGameStarted = false;
     let currentNickname = localStorage.getItem("jiryeok_nickname") || "";
+    if (!isCleanNickname(currentNickname)) currentNickname = "";
     let scoreSubmitted = false;
 
     startNicknameInput.value = currentNickname;
@@ -349,6 +376,12 @@
 
     function startGame() {
       const entered = startNicknameInput.value.trim();
+      if (entered && !isCleanNickname(entered)) {
+        startWarnText.textContent = "사용할 수 없는 단어가 포함된 닉네임입니다.";
+        startNicknameInput.focus();
+        return;
+      }
+      startWarnText.textContent = "";
       currentNickname = entered || "익명";
       if (entered) {
         localStorage.setItem("jiryeok_nickname", entered);
@@ -374,12 +407,19 @@
     }
 
     function renderRanking(list) {
-      if (!Array.isArray(list) || list.length === 0) {
+      if (!Array.isArray(list)) {
+        rankListEl.innerHTML = '<div style="color:#a0a8c0; font-size:0.82rem; text-align:center; padding:14px 0;">아직 기록이 없습니다.<br/>첫 번째 랭킹의 주인공이 되어보세요!</div>';
+        return;
+      }
+      const cleanList = list.filter(function (item) {
+        return item && isCleanNickname(item.name);
+      });
+      if (cleanList.length === 0) {
         rankListEl.innerHTML = '<div style="color:#a0a8c0; font-size:0.82rem; text-align:center; padding:14px 0;">아직 기록이 없습니다.<br/>첫 번째 랭킹의 주인공이 되어보세요!</div>';
         return;
       }
       rankListEl.innerHTML = "";
-      list.forEach(function (item, idx) {
+      cleanList.forEach(function (item, idx) {
         const row = document.createElement("div");
         const topClass = idx === 0 ? " top1" : idx === 1 ? " top2" : idx === 2 ? " top3" : "";
         const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : (idx + 1) + "위";
@@ -394,7 +434,6 @@
       });
     }
 
-    // GET 방식으로 랭킹 조회 및 등록 모두 처리 (리다이렉트/CORS 유실 방지)
     function fetchRanking() {
       const url = RANKING_API_URL + "?t=" + Date.now();
       fetch(url, { method: "GET", redirect: "follow" })
@@ -411,7 +450,14 @@
       if (scoreSubmitted) return;
       const nick = nicknameInput.value.trim();
       if (!nick) {
+        submitStatus.style.color = "#ff7675";
         submitStatus.textContent = "닉네임을 입력해주세요!";
+        nicknameInput.focus();
+        return;
+      }
+      if (!isCleanNickname(nick)) {
+        submitStatus.style.color = "#ff7675";
+        submitStatus.textContent = "선정적 단어·욕설은 닉네임으로 사용할 수 없습니다.";
         nicknameInput.focus();
         return;
       }
@@ -421,6 +467,7 @@
       updatePlayerBadge(nick);
 
       submitScoreBtn.disabled = true;
+      submitStatus.style.color = "#81ecec";
       submitStatus.textContent = "점수 등록 중...";
 
       const addUrl =
@@ -432,13 +479,21 @@
       fetch(addUrl, { method: "GET", redirect: "follow" })
         .then(function (res) { return res.json(); })
         .then(function (updatedList) {
+          if (updatedList && updatedList.error === "BANNED_WORD") {
+            submitScoreBtn.disabled = false;
+            submitStatus.style.color = "#ff7675";
+            submitStatus.textContent = "사용할 수 없는 닉네임입니다.";
+            return;
+          }
           scoreSubmitted = true;
+          submitStatus.style.color = "#81ecec";
           submitStatus.textContent = "랭킹에 등록되었습니다!";
           renderRanking(updatedList);
         })
         .catch(function () {
           submitScoreBtn.disabled = false;
-          submitStatus.textContent = "등록 실패. Apps Script 새 버전 배포를 확인해주세요.";
+          submitStatus.style.color = "#ff7675";
+          submitStatus.textContent = "등록 실패. 잠시 후 다시 시도해주세요.";
         });
     });
 
