@@ -347,10 +347,10 @@
       e.target.textContent = soundEnabled ? "🔊 효과음 ON" : "🔇 효과음 OFF";
     });
 
-    // 자체 내장 2D 원형 물리 엔진
     const WIDTH = 420;
     const HEIGHT = 620;
-    const DEADLINE_Y = 95;
+    const DEADLINE_Y = 105;
+    const SPAWN_Y = 48;
     const GRAVITY = 0.45;
 
     let balls = [];
@@ -364,6 +364,7 @@
     let dropX = WIDTH / 2;
     let canDrop = true;
     let isGameOver = false;
+    let isDanger = false;
     let particles = [];
 
     const canvas = document.getElementById("gameCanvas");
@@ -437,16 +438,33 @@
         mass: r * r,
         angle: 0,
         spawnTime: Date.now(),
+        overTime: 0,
         merged: false
       };
     }
 
+    // 스폰 위치에 이미 공이 막고 있는지 확인 (광클 겹침 방지)
+    function isSpawnBlocked(x, r) {
+      for (let i = 0; i < balls.length; i++) {
+        const b = balls[i];
+        const dist = Math.hypot(b.x - x, b.y - SPAWN_Y);
+        if (dist < b.r + r - 2) {
+          return true;
+        }
+      }
+      return false;
+    }
+
     function dropFruit() {
       if (!canDrop || isGameOver) return;
-      canDrop = false;
       const r = CHARACTERS[currentLevel].radius;
       const clampedX = Math.max(r + 4, Math.min(WIDTH - r - 4, dropX));
-      balls.push(createBall(currentLevel, clampedX, 52));
+
+      // 스폰 지점이 꽉 막혀 있으면 광클 드롭 차단
+      if (isSpawnBlocked(clampedX, r)) return;
+
+      canDrop = false;
+      balls.push(createBall(currentLevel, clampedX, SPAWN_Y));
       playTone(320, "triangle", 0.09);
 
       currentLevel = nextLevel;
@@ -455,7 +473,7 @@
 
       setTimeout(function () {
         canDrop = true;
-      }, 420);
+      }, 450);
     }
 
     function updateDropX(clientX) {
@@ -492,7 +510,6 @@
           b.y += b.vy * dt;
           b.angle += (b.vx / b.r) * dt * 0.5;
 
-          // 벽 & 바닥 충돌
           if (b.x - b.r < 0) {
             b.x = b.r;
             b.vx = -b.vx * 0.25;
@@ -507,7 +524,6 @@
           }
         }
 
-        // 공끼리 충돌 및 합체 판정
         const newBalls = [];
         for (let i = 0; i < balls.length; i++) {
           const a = balls[i];
@@ -522,7 +538,6 @@
             const minDist = a.r + b.r;
 
             if (dist < minDist) {
-              // 같은 단계면 합체
               if (a.level === b.level) {
                 a.merged = true;
                 b.merged = true;
@@ -532,7 +547,10 @@
 
                 if (a.level < CHARACTERS.length - 1) {
                   const nextLvl = a.level + 1;
-                  newBalls.push(createBall(nextLvl, midX, midY));
+                  const mergedBall = createBall(nextLvl, midX, midY);
+                  // 합체 직후 잠깐의 유예 시간 부여
+                  mergedBall.spawnTime = Date.now() - 400;
+                  newBalls.push(mergedBall);
                   addScore(CHARACTERS[nextLvl].score);
                   playTone(360 + nextLvl * 45, "sine", 0.16);
                 } else {
@@ -541,7 +559,6 @@
                 }
                 break;
               } else {
-                // 다른 단계면 탄성 밀어내기
                 const nx = dist === 0 ? 1 : dx / dist;
                 const ny = dist === 0 ? 0 : dy / dist;
                 const overlap = minDist - dist;
@@ -573,21 +590,37 @@
       }
     }
 
-    function checkGameOver() {
+    // 누적 체류 시간 기반 게임오버 판정 (광클/흔들림 우회 방지)
+    let lastCheckTime = performance.now();
+    function checkGameOver(now) {
+      const dtSec = Math.min((now - lastCheckTime) / 1000, 0.1);
+      lastCheckTime = now;
       if (isGameOver) return;
-      const now = Date.now();
+
+      const currentMs = Date.now();
+      let anyOver = false;
+
       for (let i = 0; i < balls.length; i++) {
         const b = balls[i];
-        if (now - b.spawnTime > 1600) {
-          if (b.y - b.r < DEADLINE_Y && Math.abs(b.vy) < 0.4) {
-            isGameOver = true;
-            document.getElementById("finalScoreText").textContent = "최종 점수: " + score + "점";
-            document.getElementById("gameOverModal").style.display = "flex";
-            playTone(180, "sawtooth", 0.4);
-            break;
+        // 떨어진 지 1.1초 이상 지난 공만 판정
+        if (currentMs - b.spawnTime > 1100) {
+          if (b.y - b.r < DEADLINE_Y) {
+            b.overTime += dtSec;
+            anyOver = true;
+            // 데드라인 위에 1.2초 이상 머무르면 즉시 게임오버
+            if (b.overTime >= 1.2) {
+              isGameOver = true;
+              document.getElementById("finalScoreText").textContent = "최종 점수: " + score + "점";
+              document.getElementById("gameOverModal").style.display = "flex";
+              playTone(180, "sawtooth", 0.4);
+              return;
+            }
+          } else {
+            b.overTime = Math.max(0, b.overTime - dtSec * 2);
           }
         }
       }
+      isDanger = anyOver;
     }
 
     function resetGame() {
@@ -599,29 +632,37 @@
       drawNextPreview();
       canDrop = true;
       isGameOver = false;
+      isDanger = false;
       particles = [];
+      lastCheckTime = performance.now();
       document.getElementById("gameOverModal").style.display = "none";
     }
 
     document.getElementById("restartBtn").addEventListener("click", resetGame);
     document.getElementById("modalRestartBtn").addEventListener("click", resetGame);
 
-    function loop() {
+    function loop(now) {
       if (!isGameOver) {
         stepPhysics();
-        checkGameOver();
+        checkGameOver(now);
       }
 
       ctx.clearRect(0, 0, WIDTH, HEIGHT);
 
-      // 데드라인 점선
+      // 데드라인 점선 (위험 상태면 진한 빨간색으로 굵게 경고)
       ctx.save();
       ctx.beginPath();
       ctx.setLineDash([8, 6]);
       ctx.moveTo(0, DEADLINE_Y);
       ctx.lineTo(WIDTH, DEADLINE_Y);
-      ctx.strokeStyle = "rgba(214, 48, 49, 0.55)";
-      ctx.lineWidth = 2;
+      if (isDanger) {
+        const blink = Math.floor(now / 150) % 2 === 0;
+        ctx.strokeStyle = blink ? "#ff0000" : "rgba(255, 0, 0, 0.35)";
+        ctx.lineWidth = 3.5;
+      } else {
+        ctx.strokeStyle = "rgba(214, 48, 49, 0.55)";
+        ctx.lineWidth = 2;
+      }
       ctx.stroke();
       ctx.restore();
 
@@ -629,17 +670,20 @@
       if (canDrop && !isGameOver) {
         const r = CHARACTERS[currentLevel].radius;
         const clampedX = Math.max(r + 4, Math.min(WIDTH - r - 4, dropX));
+        const blocked = isSpawnBlocked(clampedX, r);
+
         ctx.save();
         ctx.beginPath();
         ctx.setLineDash([4, 4]);
-        ctx.moveTo(clampedX, 52);
+        ctx.moveTo(clampedX, SPAWN_Y);
         ctx.lineTo(clampedX, HEIGHT);
-        ctx.strokeStyle = "rgba(0, 0, 0, 0.15)";
+        ctx.strokeStyle = blocked ? "rgba(255, 0, 0, 0.4)" : "rgba(0, 0, 0, 0.15)";
         ctx.lineWidth = 1.5;
         ctx.stroke();
-        ctx.restore();
 
-        drawCharacterBall(ctx, currentLevel, clampedX, 52, r, 0);
+        if (blocked) ctx.globalAlpha = 0.45;
+        drawCharacterBall(ctx, currentLevel, clampedX, SPAWN_Y, r, 0);
+        ctx.restore();
       }
 
       // 공 렌더링
