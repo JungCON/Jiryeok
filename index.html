@@ -24,13 +24,24 @@
       -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
     .title-area span { font-size: 0.85rem; color: #a0a8c0; font-weight: 600; }
-    .controls { display: flex; gap: 8px; }
+    .controls { display: flex; gap: 8px; align-items: center; }
+    .player-badge {
+      background: rgba(255, 209, 102, 0.15);
+      border: 1px solid rgba(255, 209, 102, 0.4);
+      color: #ffd166;
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
     button {
       background: #3b405e; color: #fff; border: 1px solid rgba(255, 255, 255, 0.15);
       border-radius: 10px; padding: 8px 14px; font-size: 0.88rem; font-weight: 700; cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
     }
-    button:hover { background: #4d547a; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button:hover { background: #4d547a; transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
     .main-container {
       display: flex; justify-content: center; align-items: flex-start;
       gap: 22px; padding: 10px 16px 30px; width: 100%; max-width: 960px; flex-wrap: wrap;
@@ -56,23 +67,70 @@
       background: #f8f5ec; border: 5px solid #d4c4a8; border-top: none; touch-action: none;
     }
     canvas#gameCanvas { display: block; width: 100%; height: 100%; }
-    #gameOverModal {
-      display: none; position: absolute; inset: 0; background: rgba(20, 22, 34, 0.9);
-      flex-direction: column; justify-content: center; align-items: center;
+
+    /* 시작 대기 화면 & 게임오버 모달 공통 오버레이 */
+    .overlay-modal {
+      position: absolute; inset: 0;
+      background: rgba(20, 22, 34, 0.88);
+      backdrop-filter: blur(4px);
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
       z-index: 20; text-align: center; padding: 24px;
     }
-    #gameOverModal h2 { font-size: 2rem; margin: 0 0 6px; color: #ff6b6b; }
-    #gameOverModal p { font-size: 1.15rem; margin: 0 0 16px; color: #ffd166; font-weight: 700; }
-    .rank-submit-box { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 260px; margin-bottom: 16px; }
-    .rank-submit-box input {
-      padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.25);
-      background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 0.95rem;
-      text-align: center; outline: none; user-select: text; -webkit-user-select: text;
+    #gameOverModal { display: none; background: rgba(20, 22, 34, 0.92); }
+    .start-badge {
+      background: rgba(255, 209, 102, 0.18);
+      border: 1px solid rgba(255, 209, 102, 0.5);
+      color: #ffd166;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 10px;
     }
-    .rank-submit-box input::placeholder { color: #a0a8c0; }
-    #submitScoreBtn { background: #00b894; border: none; padding: 10px; font-size: 0.95rem; }
+    .overlay-modal h2 {
+      font-size: 2.1rem; margin: 0 0 8px;
+      background: linear-gradient(90deg, #ffd166, #ff6b6b);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    #gameOverModal h2 {
+      background: none; -webkit-text-fill-color: #ff6b6b; color: #ff6b6b;
+    }
+    .overlay-desc {
+      font-size: 0.92rem; color: #cbd2e6; line-height: 1.5; margin: 0 0 22px;
+    }
+    .input-card {
+      display: flex; flex-direction: column; gap: 10px;
+      width: 100%; max-width: 270px; margin-bottom: 14px;
+    }
+    .input-card input {
+      padding: 12px 14px; border-radius: 12px;
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.12); color: #fff;
+      font-size: 1rem; font-weight: 600; text-align: center; outline: none;
+      user-select: text; -webkit-user-select: text;
+    }
+    .input-card input:focus {
+      border-color: #ffd166;
+      background: rgba(255, 255, 255, 0.18);
+    }
+    .input-card input::placeholder { color: #9aa3bd; font-weight: 400; }
+    #startGameBtn {
+      background: linear-gradient(135deg, #ff6b6b, #ff8e53);
+      border: none; padding: 13px 20px; font-size: 1.08rem;
+      border-radius: 12px; box-shadow: 0 6px 18px rgba(255, 107, 107, 0.4);
+    }
+    #startGameBtn:hover {
+      background: linear-gradient(135deg, #ff7b7b, #ff9d66);
+    }
+    .start-hint {
+      font-size: 0.78rem; color: #959eb8; margin-top: 6px;
+    }
+
+    #finalScoreText { font-size: 1.2rem; margin: 0 0 16px; color: #ffd166; font-weight: 800; }
+    #submitScoreBtn { background: #00b894; border: none; padding: 11px; font-size: 0.96rem; border-radius: 12px; }
     #submitStatus { font-size: 0.82rem; color: #81ecec; min-height: 18px; }
-    #modalRestartBtn { background: #ff6b6b; font-size: 1rem; padding: 10px 26px; border: none; }
+    #modalRestartBtn { background: #ff6b6b; font-size: 1rem; padding: 11px 28px; border: none; border-radius: 12px; }
+
     .side-column { display: flex; flex-direction: column; gap: 16px; width: 280px; max-width: 94vw; }
     .sidebar { width: 100%; background: rgba(255, 255, 255, 0.07); border-radius: 16px; padding: 16px; }
     .sidebar-header {
@@ -90,7 +148,7 @@
     .rank-row.top2 { border: 1px solid rgba(223, 230, 233, 0.4); }
     .rank-row.top3 { border: 1px solid rgba(225, 112, 85, 0.4); }
     .rank-left { display: flex; align-items: center; gap: 8px; overflow: hidden; }
-    .rank-num { font-weight: 800; color: #ffd166; min-width: 22px; }
+    .rank-num { font-weight: 800; color: #ffd166; min-width: 24px; }
     .rank-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px; }
     .rank-score { font-weight: 800; color: #55efc4; }
     .evo-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
@@ -111,6 +169,7 @@
       <span>SOOP 지력사무소 공식 수박게임</span>
     </div>
     <div class="controls">
+      <span class="player-badge" id="playerBadge" style="display:none;">👤 플레이어</span>
       <button id="soundBtn">🔊 효과음 ON</button>
       <button id="restartBtn">🔄 다시 시작</button>
     </div>
@@ -135,10 +194,27 @@
 
       <div id="canvas-container">
         <canvas id="gameCanvas" width="420" height="620"></canvas>
-        <div id="gameOverModal">
+
+        <!-- 게임 시작 대기 화면 -->
+        <div class="overlay-modal" id="startModal">
+          <div class="start-badge">SOOP 지력사무소</div>
+          <h2>지력 게임</h2>
+          <p class="overlay-desc">
+            같은 멤버를 합쳐 11단계 왕 피티까지 진화시키세요!<br/>
+            닉네임을 입력하고 게임을 시작하면 실시간 랭킹에 도전할 수 있습니다.
+          </p>
+          <div class="input-card">
+            <input type="text" id="startNicknameInput" maxlength="12" placeholder="닉네임 입력 (미입력 시 익명)" />
+            <button id="startGameBtn">🎮 게임 시작</button>
+          </div>
+          <span class="start-hint">클릭 또는 터치해서 멤버를 떨어뜨리세요</span>
+        </div>
+
+        <!-- 게임 오버 화면 -->
+        <div class="overlay-modal" id="gameOverModal">
           <h2>GAME OVER</h2>
           <p id="finalScoreText">최종 점수: 0점</p>
-          <div class="rank-submit-box">
+          <div class="input-card">
             <input type="text" id="nicknameInput" maxlength="12" placeholder="닉네임 입력 (최대 12자)" />
             <button id="submitScoreBtn">🏆 실시간 랭킹 등록</button>
             <div id="submitStatus"></div>
@@ -247,14 +323,53 @@
       loadCharacterImage(idx, 0);
     });
 
-    const rankListEl = document.getElementById("rankList");
+    // 닉네임 및 시작 화면 상태 관리
+    const startModal = document.getElementById("startModal");
+    const startNicknameInput = document.getElementById("startNicknameInput");
+    const startGameBtn = document.getElementById("startGameBtn");
+    const playerBadge = document.getElementById("playerBadge");
     const nicknameInput = document.getElementById("nicknameInput");
     const submitScoreBtn = document.getElementById("submitScoreBtn");
     const submitStatus = document.getElementById("submitStatus");
+    const rankListEl = document.getElementById("rankList");
+
+    let isGameStarted = false;
+    let currentNickname = localStorage.getItem("jiryeok_nickname") || "";
     let scoreSubmitted = false;
 
-    nicknameInput.value = localStorage.getItem("jiryeok_nickname") || "";
+    startNicknameInput.value = currentNickname;
+    nicknameInput.value = currentNickname;
 
+    function updatePlayerBadge(nick) {
+      if (nick) {
+        playerBadge.textContent = "👤 " + nick;
+        playerBadge.style.display = "inline-block";
+      } else {
+        playerBadge.style.display = "none";
+      }
+    }
+
+    function startGame() {
+      const entered = startNicknameInput.value.trim();
+      currentNickname = entered || "익명";
+      if (entered) {
+        localStorage.setItem("jiryeok_nickname", entered);
+      }
+      nicknameInput.value = currentNickname;
+      updatePlayerBadge(currentNickname);
+
+      startModal.style.display = "none";
+      isGameStarted = true;
+      lastCheckTime = performance.now();
+      playTone(440, "triangle", 0.12);
+    }
+
+    startGameBtn.addEventListener("click", startGame);
+    startNicknameInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") startGame();
+    });
+
+    // 실시간 랭킹 연동
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, function (m) {
         return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m];
@@ -263,7 +378,7 @@
 
     function renderRanking(list) {
       if (!Array.isArray(list) || list.length === 0) {
-        rankListEl.innerHTML = '<div style="color:#a0a8c0; font-size:0.82rem; text-align:center; padding:12px 0;">아직 등록된 기록이 없습니다.</div>';
+        rankListEl.innerHTML = '<div style="color:#a0a8c0; font-size:0.82rem; text-align:center; padding:14px 0;">아직 기록이 없습니다.<br/>첫 번째 랭킹의 주인공이 되어보세요!</div>';
         return;
       }
       rankListEl.innerHTML = "";
@@ -283,11 +398,18 @@
     }
 
     function fetchRanking() {
-      fetch(RANKING_API_URL + "?t=" + Date.now())
-        .then(function (res) { return res.json(); })
-        .then(function (data) { renderRanking(data); })
+      fetch(RANKING_API_URL + "?t=" + Date.now(), { redirect: "follow" })
+        .then(function (res) { return res.text(); })
+        .then(function (text) {
+          try {
+            const data = JSON.parse(text);
+            renderRanking(data);
+          } catch (e) {
+            renderRanking([]);
+          }
+        })
         .catch(function () {
-          rankListEl.innerHTML = '<div style="color:#fab1a0; font-size:0.8rem; text-align:center; padding:10px 0;">랭킹을 불러오지 못했습니다.</div>';
+          rankListEl.innerHTML = '<div style="color:#a0a8c0; font-size:0.8rem; text-align:center; padding:12px 0;">랭킹 대기 중 (게임 후 등록 가능)</div>';
         });
     }
 
@@ -300,7 +422,10 @@
         return;
       }
 
+      currentNickname = nick;
       localStorage.setItem("jiryeok_nickname", nick);
+      updatePlayerBadge(nick);
+
       submitScoreBtn.disabled = true;
       submitStatus.textContent = "점수 등록 중...";
 
@@ -325,6 +450,7 @@
     fetchRanking();
     setInterval(fetchRanking, 30000);
 
+    // 효과음
     let soundEnabled = true;
     let audioCtx = null;
     function playTone(freq, type, duration) {
@@ -348,6 +474,7 @@
       e.target.textContent = soundEnabled ? "🔊 효과음 ON" : "🔇 효과음 OFF";
     });
 
+    // 게임 및 물리 엔진 변수
     const WIDTH = 420;
     const HEIGHT = 620;
     const DEADLINE_Y = 105;
@@ -443,7 +570,7 @@
     }
 
     function dropFruit() {
-      if (!canDrop || isGameOver) return;
+      if (!isGameStarted || !canDrop || isGameOver) return;
       const r = CHARACTERS[currentLevel].radius;
       const clampedX = Math.max(r + 4, Math.min(WIDTH - r - 4, dropX));
       if (isSpawnBlocked(clampedX, r)) return;
@@ -460,6 +587,7 @@
     }
 
     function updateDropX(clientX) {
+      if (!isGameStarted) return;
       const rect = canvas.getBoundingClientRect();
       const scaleX = WIDTH / rect.width;
       const rawX = (clientX - rect.left) * scaleX;
@@ -595,7 +723,7 @@
     function checkGameOver(now) {
       const dtSec = Math.min((now - lastCheckTime) / 1000, 0.1);
       lastCheckTime = now;
-      if (isGameOver) return;
+      if (!isGameStarted || isGameOver) return;
 
       const currentMs = Date.now();
       let anyOver = false;
@@ -611,6 +739,7 @@
               scoreSubmitted = false;
               submitScoreBtn.disabled = false;
               submitStatus.textContent = "";
+              nicknameInput.value = currentNickname;
               document.getElementById("finalScoreText").textContent = "최종 점수: " + score.toLocaleString() + "점";
               document.getElementById("gameOverModal").style.display = "flex";
               playTone(180, "sawtooth", 0.4);
@@ -638,13 +767,16 @@
       particles = [];
       lastCheckTime = performance.now();
       document.getElementById("gameOverModal").style.display = "none";
+      if (!isGameStarted) {
+        startModal.style.display = "flex";
+      }
     }
 
     document.getElementById("restartBtn").addEventListener("click", resetGame);
     document.getElementById("modalRestartBtn").addEventListener("click", resetGame);
 
     function loop(now) {
-      if (!isGameOver) {
+      if (isGameStarted && !isGameOver) {
         stepPhysics();
         checkGameOver(now);
       }
@@ -667,7 +799,7 @@
       ctx.stroke();
       ctx.restore();
 
-      if (canDrop && !isGameOver) {
+      if (isGameStarted && canDrop && !isGameOver) {
         const r = CHARACTERS[currentLevel].radius;
         const clampedX = Math.max(r + 4, Math.min(WIDTH - r - 4, dropX));
         const blocked = isSpawnBlocked(clampedX, r);
