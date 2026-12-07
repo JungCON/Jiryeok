@@ -5,198 +5,270 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>지력 게임 - SOOP 지력사무소</title>
   <style>
-    * {
-      box-sizing: border-box;
-      user-select: none;
-      -webkit-user-select: none;
-    }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
     body {
-      margin: 0;
-      padding: 0;
+      margin: 0; padding: 0;
       background: linear-gradient(135deg, #1a1c2c 0%, #2a2d43 100%);
       color: #ffffff;
       font-family: -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      min-height: 100vh;
-      overflow-x: hidden;
+      display: flex; flex-direction: column; align-items: center;
+      min-height: 100vh; overflow-x: hidden;
     }
     header {
-      width: 100%;
-      max-width: 960px;
-      padding: 16px 20px 8px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
+      width: 100%; max-width: 960px; padding: 16px 20px 8px;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
     }
     .title-area h1 {
-      margin: 0;
-      font-size: 1.6rem;
-      font-weight: 800;
+      margin: 0; font-size: 1.6rem; font-weight: 800;
       background: linear-gradient(90deg, #ffd166, #ff6b6b);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
-    .title-area span {
-      font-size: 0.85rem;
-      color: #a0a8c0;
-      font-weight: 600;
-    }
-    .controls {
-      display: flex;
-      gap: 8px;
-    }
+    .title-area span { font-size: 0.85rem; color: #a0a8c0; font-weight: 600; }
+    .controls { display: flex; gap: 8px; }
     button {
-      background: #3b405e;
-      color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 10px;
-      padding: 8px 14px;
-      font-size: 0.88rem;
-      font-weight: 700;
-      cursor: pointer;
+      background: #3b405e; color: #fff; border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 10px; padding: 8px 14px; font-size: 0.88rem; font-weight: 700; cursor: pointer;
     }
-    button:hover {
-      background: #4d547a;
-    }
-    button:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
+    button:hover { background: #4d547a; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
     .main-container {
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
-      gap: 22px;
-      padding: 10px 16px 30px;
-      width: 100%;
-      max-width: 960px;
-      flex-wrap: wrap;
+      display: flex; justify-content: center; align-items: flex-start;
+      gap: 22px; padding: 10px 16px 30px; width: 100%; max-width: 960px; flex-wrap: wrap;
     }
-    .game-wrapper {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-    }
+    .game-wrapper { display: flex; flex-direction: column; align-items: center; }
     .hud {
-      width: 420px;
-      max-width: 94vw;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: rgba(255, 255, 255, 0.08);
-      border-radius: 14px;
-      padding: 10px 18px;
-      margin-bottom: 10px;
+      width: 420px; max-width: 94vw; display: flex; justify-content: space-between; align-items: center;
+      background: rgba(255, 255, 255, 0.08); border-radius: 14px; padding: 10px 18px; margin-bottom: 10px;
     }
-    .score-box {
-      display: flex;
-      flex-direction: column;
-    }
-    .score-label {
-      font-size: 0.75rem;
-      color: #b0b8d1;
-    }
-    .score-value {
-      font-size: 1.4rem;
-      font-weight: 800;
-      color: #ffd166;
-    }
-    .next-box {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .next-label {
-      font-size: 0.85rem;
-      font-weight: 700;
-      color: #d0d7ee;
-    }
+    .score-box { display: flex; flex-direction: column; }
+    .score-label { font-size: 0.75rem; color: #b0b8d1; }
+    .score-value { font-size: 1.4rem; font-weight: 800; color: #ffd166; }
+    .next-box { display: flex; align-items: center; gap: 10px; }
+    .next-label { font-size: 0.85rem; font-weight: 700; color: #d0d7ee; }
     #nextCanvas {
-      width: 46px;
-      height: 46px;
-      border-radius: 50%;
-      background: rgba(0, 0, 0, 0.25);
-      border: 2px solid rgba(255, 255, 255, 0.2);
+      width: 46px; height: 46px; border-radius: 50%;
+      background: rgba(0, 0, 0, 0.25); border: 2px solid rgba(255, 255, 255, 0.2);
     }
     #canvas-container {
-      position: relative;
-      width: 420px;
-      height: 620px;
-      max-width: 94vw;
-      border-radius: 0 0 20px 20px;
-      overflow: hidden;
+      position: relative; width: 420px; height: 620px; max-width: 94vw;
+      border-radius: 0 0 20px 20px; overflow: hidden;
       box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
-      background: #f8f5ec;
-      border: 5px solid #d4c4a8;
-      border-top: none;
-      touch-action: none;
+      background: #f8f5ec; border: 5px solid #d4c4a8; border-top: none; touch-action: none;
     }
-    canvas#gameCanvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
+    canvas#gameCanvas { display: block; width: 100%; height: 100%; }
     #gameOverModal {
-      display: none;
-      position: absolute;
-      inset: 0;
-      background: rgba(20, 22, 34, 0.9);
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      z-index: 20;
-      text-align: center;
-      padding: 24px;
+      display: none; position: absolute; inset: 0; background: rgba(20, 22, 34, 0.9);
+      flex-direction: column; justify-content: center; align-items: center;
+      z-index: 20; text-align: center; padding: 24px;
     }
-    #gameOverModal h2 {
-      font-size: 2rem;
-      margin: 0 0 6px;
-      color: #ff6b6b;
-    }
-    #gameOverModal p {
-      font-size: 1.15rem;
-      margin: 0 0 16px;
-      color: #ffd166;
-      font-weight: 700;
-    }
-    .rank-submit-box {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      width: 100%;
-      max-width: 260px;
-      margin-bottom: 16px;
-    }
+    #gameOverModal h2 { font-size: 2rem; margin: 0 0 6px; color: #ff6b6b; }
+    #gameOverModal p { font-size: 1.15rem; margin: 0 0 16px; color: #ffd166; font-weight: 700; }
+    .rank-submit-box { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 260px; margin-bottom: 16px; }
     .rank-submit-box input {
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      background: rgba(255, 255, 255, 0.12);
-      color: #fff;
-      font-size: 0.95rem;
-      text-align: center;
-      outline: none;
-      user-select: text;
-      -webkit-user-select: text;
+      padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.12); color: #fff; font-size: 0.95rem;
+      text-align: center; outline: none; user-select: text; -webkit-user-select: text;
     }
-    .rank-submit-box input::placeholder {
-      color: #a0a8c0;
+    .rank-submit-box input::placeholder { color: #a0a8c0; }
+    #submitScoreBtn { background: #00b894; border: none; padding: 10px; font-size: 0.95rem; }
+    #submitStatus { font-size: 0.82rem; color: #81ecec; min-height: 18px; }
+    #modalRestartBtn { background: #ff6b6b; font-size: 1rem; padding: 10px 26px; border: none; }
+    .side-column { display: flex; flex-direction: column; gap: 16px; width: 280px; max-width: 94vw; }
+    .sidebar { width: 100%; background: rgba(255, 255, 255, 0.07); border-radius: 16px; padding: 16px; }
+    .sidebar-header {
+      display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12); padding-bottom: 8px; margin-bottom: 10px;
     }
-    #submitScoreBtn {
-      background: #00b894;
-      border: none;
-      padding: 10px;
-      font-size: 0.95rem;
+    .sidebar-header h3 { margin: 0; font-size: 1rem; color: #ffd166; }
+    .refresh-mini { padding: 4px 8px; font-size: 0.75rem; border-radius: 6px; }
+    .rank-list { display: flex; flex-direction: column; gap: 6px; max-height: 270px; overflow-y: auto; }
+    .rank-row {
+      display: flex; justify-content: space-between; align-items: center;
+      background: rgba(0, 0, 0, 0.25); padding: 7px 10px; border-radius: 8px; font-size: 0.85rem;
     }
-    #submitStatus {
-      font-size: 0.82rem;
-      color: #81ecec;
-      min-height: 18px;
+    .rank-row.top1 { border: 1px solid rgba(255, 209, 102, 0.6); background: rgba(255, 209, 102, 0.12); }
+    .rank-row.top2 { border: 1px solid rgba(223, 230, 233, 0.4); }
+    .rank-row.top3 { border: 1px solid rgba(225, 112, 85, 0.4); }
+    .rank-left { display: flex; align-items: center; gap: 8px; overflow: hidden; }
+    .rank-num { font-weight: 800; color: #ffd166; min-width: 22px; }
+    .rank-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px; }
+    .rank-score { font-weight: 800; color: #55efc4; }
+    .evo-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+    .evo-item {
+      display: flex; align-items: center; gap: 7px; background: rgba(0, 0, 0, 0.22);
+      padding: 5px 8px; border-radius: 10px; font-size: 0.8rem; font-weight: 600;
     }
-    #modalRestartBtn {
-      background: #ff6b6b;
-      font-size: 1rem;
+    .evo-thumb {
+      width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+      border: 1.5px solid rgba(255, 255, 255, 0.4); object-fit: cover;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="title-area">
+      <h1>지력 게임</h1>
+      <span>SOOP 지력사무소 공식 수박게임</span>
+    </div>
+    <div class="controls">
+      <button id="soundBtn">🔊 효과음 ON</button>
+      <button id="restartBtn">🔄 다시 시작</button>
+    </div>
+  </header>
+
+  <div class="main-container">
+    <div class="game-wrapper">
+      <div class="hud">
+        <div class="score-box">
+          <span class="score-label">현재 점수</span>
+          <span class="score-value" id="score">0</span>
+        </div>
+        <div class="score-box">
+          <span class="score-label">내 최고 점수</span>
+          <span class="score-value" id="bestScore">0</span>
+        </div>
+        <div class="next-box">
+          <span class="next-label">다음</span>
+          <canvas id="nextCanvas" width="92" height="92"></canvas>
+        </div>
+      </div>
+
+      <div id="canvas-container">
+        <canvas id="gameCanvas" width="420" height="620"></canvas>
+        <div id="gameOverModal">
+          <h2>GAME OVER</h2>
+          <p id="finalScoreText">최종 점수: 0점</p>
+          <div class="rank-submit-box">
+            <input type="text" id="nicknameInput" maxlength="12" placeholder="닉네임 입력 (최대 12자)" />
+            <button id="submitScoreBtn">🏆 실시간 랭킹 등록</button>
+            <div id="submitStatus"></div>
+          </div>
+          <button id="modalRestartBtn">다시 도전하기</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-column">
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <h3>🏆 실시간 TOP 10</h3>
+          <button class="refresh-mini" id="refreshRankBtn">새로고침</button>
+        </div>
+        <div class="rank-list" id="rankList">
+          <div style="color:#a0a8c0; font-size:0.82rem; text-align:center; padding:12px 0;">랭킹 불러오는 중...</div>
+        </div>
+      </aside>
+
+      <aside class="sidebar">
+        <div class="sidebar-header">
+          <h3>진화 순서 (1 → 11단계)</h3>
+        </div>
+        <div class="evo-list" id="evoList"></div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const RANKING_API_URL = "https://script.google.com/macros/s/AKfycbz9yjjwFtE5Xfd5AAxEK4trtdQrnhHN9ymjqDq3Y-44iAGyJqUdZ6sNfqf_4VgL_bGMtg/exec";
+
+    const CHARACTERS = [
+      { level: 1,  name: "피티",  base: "1 피티",  radius: 18,  score: 2,   color: "#ff7675", zoom: 1.05 },
+      { level: 2,  name: "쿼카",  base: "2 쿼카",  radius: 24,  score: 4,   color: "#fd79a8", zoom: 1.18 },
+      { level: 3,  name: "싱유",  base: "3 싱유",  radius: 31,  score: 8,   color: "#74b9ff", zoom: 1.05 },
+      { level: 4,  name: "이투",  base: "4 이투",  radius: 38,  score: 14,  color: "#0984e3", zoom: 1.05 },
+      { level: 5,  name: "아련",  base: "5 아련",  radius: 46,  score: 22,  color: "#ffeaa7", zoom: 1.12 },
+      { level: 6,  name: "나양",  base: "6 나양",  radius: 54,  score: 32,  color: "#d63031", zoom: 1.05 },
+      { level: 7,  name: "츄리",  base: "7 츄리",  radius: 63,  score: 44,  color: "#fdcb6e", zoom: 1.05 },
+      { level: 8,  name: "라무",  base: "8 라무",  radius: 73,  score: 58,  color: "#e17055", zoom: 1.05 },
+      { level: 9,  name: "병살",  base: "9 병살",  radius: 84,  score: 74,  color: "#a29bfe", zoom: 1.05 },
+      { level: 10, name: "메루",  base: "10 메루", radius: 96,  score: 92,  color: "#6c5ce7", zoom: 1.05 },
+      { level: 11, name: "피티(왕)", base: "11 피티", radius: 110, score: 120, color: "#00b894", zoom: 1.05 }
+    ];
+
+    const EXTENSIONS = [".png", ".PNG", ".jpg", ".JPG", ".jpeg", ".JPEG"];
+    const croppedSprites = new Array(CHARACTERS.length).fill(null);
+
+    function createCircularSprite(img, zoom) {
+      const size = 256;
+      const off = document.createElement("canvas");
+      off.width = size;
+      off.height = size;
+      const ctx = off.getContext("2d");
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.clip();
+
+      const minSide = Math.min(img.width, img.height);
+      const cropSide = minSide / (zoom || 1.05);
+      const sx = (img.width - cropSide) / 2;
+      const sy = (img.height - cropSide) / 2;
+
+      ctx.drawImage(img, sx, sy, cropSide, cropSide, 0, 0, size, size);
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.arc(size / 2, size / 2, size / 2 - 2, 0, Math.PI * 2);
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.75)";
+      ctx.stroke();
+
+      return off;
+    }
+
+    function loadCharacterImage(index, extIdx) {
+      const char = CHARACTERS[index];
+      const step = extIdx || 0;
+      if (step >= EXTENSIONS.length) return;
+      const img = new Image();
+      img.src = encodeURI(char.base + EXTENSIONS[step]);
+      img.onload = function () {
+        const sprite = createCircularSprite(img, char.zoom);
+        croppedSprites[index] = sprite;
+        const el = document.getElementById("thumb-" + index);
+        if (el) el.src = sprite.toDataURL();
+        drawNextPreview();
+      };
+      img.onerror = function () {
+        loadCharacterImage(index, step + 1);
+      };
+    }
+
+    const evoListEl = document.getElementById("evoList");
+    CHARACTERS.forEach(function (char, idx) {
+      const item = document.createElement("div");
+      item.className = "evo-item";
+      item.innerHTML =
+        '<img class="evo-thumb" id="thumb-' + idx + '" style="background:' + char.color + '" alt="' + char.name + '" />' +
+        '<span>' + char.level + '. ' + char.name + '</span>';
+      evoListEl.appendChild(item);
+      loadCharacterImage(idx, 0);
+    });
+
+    const rankListEl = document.getElementById("rankList");
+    const nicknameInput = document.getElementById("nicknameInput");
+    const submitScoreBtn = document.getElementById("submitScoreBtn");
+    const submitStatus = document.getElementById("submitStatus");
+    let scoreSubmitted = false;
+
+    nicknameInput.value = localStorage.getItem("jiryeok_nickname") || "";
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, function (m) {
+        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m];
+      });
+    }
+
+    function renderRanking(list) {
+      if (!Array.isArray(list) || list.length === 0) {
+        rankListEl.innerHTML = '<div style="color:#a0a8c0; font-size:0.82rem; text-align:center; padding:12px 0;">아직 등록된 기록이 없습니다.</div>';
+        return;
+      }
+      rankListEl.innerHTML = "";
+      list.forEach(function (item, idx) {
+        const row = document.createElement("div");
+        const topClass = idx === 0 ? " top1" : idx === 1 ? " top2" : idx === 2 ? " top3" : "";
+        const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : (idx + 1) + "위";
+        row.
