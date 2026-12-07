@@ -68,7 +68,6 @@
     }
     canvas#gameCanvas { display: block; width: 100%; height: 100%; }
 
-    /* 시작 대기 화면 & 게임오버 모달 공통 오버레이 */
     .overlay-modal {
       position: absolute; inset: 0;
       background: rgba(20, 22, 34, 0.88);
@@ -323,7 +322,6 @@
       loadCharacterImage(idx, 0);
     });
 
-    // 닉네임 및 시작 화면 상태 관리
     const startModal = document.getElementById("startModal");
     const startNicknameInput = document.getElementById("startNicknameInput");
     const startGameBtn = document.getElementById("startGameBtn");
@@ -369,7 +367,6 @@
       if (e.key === "Enter") startGame();
     });
 
-    // 실시간 랭킹 연동
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, function (m) {
         return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m];
@@ -397,19 +394,16 @@
       });
     }
 
+    // GET 방식으로 랭킹 조회 및 등록 모두 처리 (리다이렉트/CORS 유실 방지)
     function fetchRanking() {
-      fetch(RANKING_API_URL + "?t=" + Date.now(), { redirect: "follow" })
-        .then(function (res) { return res.text(); })
-        .then(function (text) {
-          try {
-            const data = JSON.parse(text);
-            renderRanking(data);
-          } catch (e) {
-            renderRanking([]);
-          }
+      const url = RANKING_API_URL + "?t=" + Date.now();
+      fetch(url, { method: "GET", redirect: "follow" })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          renderRanking(data);
         })
         .catch(function () {
-          rankListEl.innerHTML = '<div style="color:#a0a8c0; font-size:0.8rem; text-align:center; padding:12px 0;">랭킹 대기 중 (게임 후 등록 가능)</div>';
+          rankListEl.innerHTML = '<div style="color:#a0a8c0; font-size:0.8rem; text-align:center; padding:12px 0;">랭킹 대기 중 (새로고침을 눌러주세요)</div>';
         });
     }
 
@@ -429,20 +423,22 @@
       submitScoreBtn.disabled = true;
       submitStatus.textContent = "점수 등록 중...";
 
-      fetch(RANKING_API_URL, {
-        method: "POST",
-        mode: "no-cors",
-        headers: { "Content-Type": "text/plain" },
-        body: JSON.stringify({ name: nick, score: score })
-      })
-        .then(function () {
+      const addUrl =
+        RANKING_API_URL +
+        "?action=add&name=" + encodeURIComponent(nick) +
+        "&score=" + encodeURIComponent(score) +
+        "&t=" + Date.now();
+
+      fetch(addUrl, { method: "GET", redirect: "follow" })
+        .then(function (res) { return res.json(); })
+        .then(function (updatedList) {
           scoreSubmitted = true;
           submitStatus.textContent = "랭킹에 등록되었습니다!";
-          setTimeout(fetchRanking, 1200);
+          renderRanking(updatedList);
         })
         .catch(function () {
           submitScoreBtn.disabled = false;
-          submitStatus.textContent = "등록 실패. 다시 시도해주세요.";
+          submitStatus.textContent = "등록 실패. Apps Script 새 버전 배포를 확인해주세요.";
         });
     });
 
@@ -450,7 +446,6 @@
     fetchRanking();
     setInterval(fetchRanking, 30000);
 
-    // 효과음
     let soundEnabled = true;
     let audioCtx = null;
     function playTone(freq, type, duration) {
@@ -474,7 +469,6 @@
       e.target.textContent = soundEnabled ? "🔊 효과음 ON" : "🔇 효과음 OFF";
     });
 
-    // 게임 및 물리 엔진 변수
     const WIDTH = 420;
     const HEIGHT = 620;
     const DEADLINE_Y = 105;
