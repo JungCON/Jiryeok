@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>지력 게임 - SOOP 지력사무소</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
   <style>
     * {
       box-sizing: border-box;
@@ -16,7 +15,7 @@
       padding: 0;
       background: linear-gradient(135deg, #1a1c2c 0%, #2a2d43 100%);
       color: #ffffff;
-      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, 'Malgun Gothic', sans-serif;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -37,7 +36,6 @@
       margin: 0;
       font-size: 1.6rem;
       font-weight: 800;
-      letter-spacing: -0.5px;
       background: linear-gradient(90deg, #ffd166, #ff6b6b);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
@@ -50,7 +48,6 @@
     .controls {
       display: flex;
       gap: 8px;
-      align-items: center;
     }
     button {
       background: #3b405e;
@@ -61,14 +58,9 @@
       font-size: 0.88rem;
       font-weight: 700;
       cursor: pointer;
-      transition: all 0.15s ease;
     }
     button:hover {
       background: #4d547a;
-      transform: translateY(-1px);
-    }
-    button:active {
-      transform: translateY(0);
     }
     .main-container {
       display: flex;
@@ -81,7 +73,6 @@
       flex-wrap: wrap;
     }
     .game-wrapper {
-      position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -96,7 +87,6 @@
       border-radius: 14px;
       padding: 10px 18px;
       margin-bottom: 10px;
-      backdrop-filter: blur(6px);
     }
     .score-box {
       display: flex;
@@ -150,7 +140,7 @@
       display: none;
       position: absolute;
       inset: 0;
-      background: rgba(20, 22, 34, 0.86);
+      background: rgba(20, 22, 34, 0.88);
       flex-direction: column;
       justify-content: center;
       align-items: center;
@@ -180,7 +170,6 @@
       background: rgba(255, 255, 255, 0.07);
       border-radius: 16px;
       padding: 16px;
-      backdrop-filter: blur(6px);
     }
     .sidebar h3 {
       margin: 0 0 12px;
@@ -274,8 +263,7 @@
       { level: 11, name: "피티(왕)", base: "11 피티", radius: 110, score: 120, color: "#00b894", zoom: 1.05 }
     ];
 
-    // 확장자 대소문자(.png, .PNG, .jpg, .JPG 등) 자동 탐색
-    const EXTENSIONS = [".png", ".PNG", ".jpg", ".JPG", ".jpeg", ".JPEG", ".webp"];
+    const EXTENSIONS = [".png", ".PNG", ".jpg", ".JPG", ".jpeg", ".JPEG"];
     const croppedSprites = new Array(CHARACTERS.length).fill(null);
 
     function createCircularSprite(img, zoom = 1.05) {
@@ -291,7 +279,6 @@
       ctx.closePath();
       ctx.clip();
 
-      // 정사각형 중앙 크롭 + 외곽 빈공간 제거용 확대(zoom)
       const minSide = Math.min(img.width, img.height);
       const cropSide = minSide / zoom;
       const sx = (img.width - cropSide) / 2;
@@ -300,7 +287,6 @@
       ctx.drawImage(img, sx, sy, cropSide, cropSide, 0, 0, size, size);
       ctx.restore();
 
-      // 깔끔한 외곽 테두리
       ctx.beginPath();
       ctx.arc(size / 2, size / 2, size / 2 - 2, 0, Math.PI * 2);
       ctx.lineWidth = 4;
@@ -312,16 +298,14 @@
 
     function loadCharacterImage(index, extIdx = 0) {
       const char = CHARACTERS[index];
-      if (extIdx >= EXTENSIONS.length) {
-        updateEvoThumb(index, null);
-        return;
-      }
+      if (extIdx >= EXTENSIONS.length) return;
       const img = new Image();
       img.src = encodeURI(char.base + EXTENSIONS[extIdx]);
       img.onload = () => {
         const sprite = createCircularSprite(img, char.zoom);
         croppedSprites[index] = sprite;
-        updateEvoThumb(index, sprite.toDataURL());
+        const el = document.getElementById("thumb-" + index);
+        if (el) el.src = sprite.toDataURL();
         drawNextPreview();
       };
       img.onerror = () => {
@@ -329,35 +313,28 @@
       };
     }
 
-    // 사이드바 도감 초기화
     const evoListEl = document.getElementById("evoList");
     CHARACTERS.forEach((char, idx) => {
       const item = document.createElement("div");
       item.className = "evo-item";
-      item.innerHTML = `
-        <img class="evo-thumb" id="thumb-${idx}" style="background:${char.color}" alt="${char.name}" />
-        <span>${char.level}. ${char.name}</span>
-      `;
+      item.innerHTML =
+        '<img class="evo-thumb" id="thumb-' + idx + '" style="background:' + char.color + '" alt="' + char.name + '" />' +
+        '<span>' + char.level + '. ' + char.name + '</span>';
       evoListEl.appendChild(item);
       loadCharacterImage(idx);
     });
 
-    function updateEvoThumb(idx, dataUrl) {
-      const el = document.getElementById(`thumb-${idx}`);
-      if (el && dataUrl) el.src = dataUrl;
-    }
-
-    // 효과음 (Web Audio API)
     let soundEnabled = true;
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    function playTone(freq, type = "sine", duration = 0.12) {
+    let audioCtx = null;
+    function playTone(freq, type, duration) {
       if (!soundEnabled) return;
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === "suspended") audioCtx.resume();
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
-      osc.type = type;
+      osc.type = type || "sine";
       osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+      gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
       osc.connect(gain);
       gain.connect(audioCtx.destination);
@@ -365,26 +342,19 @@
       osc.stop(audioCtx.currentTime + duration);
     }
 
-    document.getElementById("soundBtn").addEventListener("click", (e) => {
+    document.getElementById("soundBtn").addEventListener("click", function (e) {
       soundEnabled = !soundEnabled;
       e.target.textContent = soundEnabled ? "🔊 효과음 ON" : "🔇 효과음 OFF";
     });
 
-    // Matter.js 물리 엔진 설정
-    const { Engine, World, Bodies, Body, Events } = Matter;
+    // 자체 내장 2D 원형 물리 엔진
     const WIDTH = 420;
     const HEIGHT = 620;
     const DEADLINE_Y = 95;
+    const GRAVITY = 0.45;
 
-    const engine = Engine.create();
-    engine.gravity.y = 1.05;
-
-    const wallOptions = { isStatic: true, friction: 0.4, restitution: 0.15 };
-    const ground = Bodies.rectangle(WIDTH / 2, HEIGHT + 25, WIDTH + 60, 50, wallOptions);
-    const leftWall = Bodies.rectangle(-25, HEIGHT / 2, 50, HEIGHT * 2, wallOptions);
-    const rightWall = Bodies.rectangle(WIDTH + 25, HEIGHT / 2, 50, HEIGHT * 2, wallOptions);
-    World.add(engine.world, [ground, leftWall, rightWall]);
-
+    let balls = [];
+    let nextId = 1;
     let score = 0;
     let bestScore = Number(localStorage.getItem("jiryeok_best") || 0);
     document.getElementById("bestScore").textContent = bestScore;
@@ -401,12 +371,12 @@
     const nextCanvas = document.getElementById("nextCanvas");
     const nextCtx = nextCanvas.getContext("2d");
 
-    function drawCharacterBall(context, level, x, y, radius, angle = 0) {
+    function drawCharacterBall(context, level, x, y, radius, angle) {
       const char = CHARACTERS[level];
       const sprite = croppedSprites[level];
       context.save();
       context.translate(x, y);
-      context.rotate(angle);
+      context.rotate(angle || 0);
 
       if (sprite) {
         context.drawImage(sprite, -radius, -radius, radius * 2, radius * 2);
@@ -416,7 +386,7 @@
         context.fillStyle = char.color;
         context.fill();
         context.fillStyle = "#fff";
-        context.font = `bold ${Math.max(11, radius * 0.42)}px sans-serif`;
+        context.font = "bold " + Math.max(11, Math.floor(radius * 0.42)) + "px sans-serif";
         context.textAlign = "center";
         context.textBaseline = "middle";
         context.fillText(char.name, 0, 0);
@@ -444,61 +414,264 @@
         const angle = (Math.PI * 2 * i) / 14;
         const speed = 2 + Math.random() * 4;
         particles.push({
-          x, y,
+          x: x,
+          y: y,
           vx: Math.cos(angle) * speed,
           vy: Math.sin(angle) * speed,
           life: 1,
-          color
+          color: color
         });
       }
     }
 
-    function createFruitBody(level, x, y) {
-      const char = CHARACTERS[level];
-      const body = Bodies.circle(x, y, char.radius, {
-        restitution: 0.2,
-        friction: 0.35,
-        density: 0.0015,
-        label: "fruit"
-      });
-      body.fruitLevel = level;
-      body.spawnTime = Date.now();
-      return body;
+    function createBall(level, x, y) {
+      const r = CHARACTERS[level].radius;
+      return {
+        id: nextId++,
+        level: level,
+        x: x,
+        y: y,
+        vx: 0,
+        vy: 0,
+        r: r,
+        mass: r * r,
+        angle: 0,
+        spawnTime: Date.now(),
+        merged: false
+      };
     }
 
     function dropFruit() {
       if (!canDrop || isGameOver) return;
       canDrop = false;
       const r = CHARACTERS[currentLevel].radius;
-      const clampedX = Math.max(r + 6, Math.min(WIDTH - r - 6, dropX));
-      const fruit = createFruitBody(currentLevel, clampedX, 52);
-      World.add(engine.world, fruit);
+      const clampedX = Math.max(r + 4, Math.min(WIDTH - r - 4, dropX));
+      balls.push(createBall(currentLevel, clampedX, 52));
       playTone(320, "triangle", 0.09);
 
       currentLevel = nextLevel;
       nextLevel = Math.floor(Math.random() * 5);
       drawNextPreview();
 
-      setTimeout(() => {
+      setTimeout(function () {
         canDrop = true;
       }, 420);
     }
 
-    // 입력 이벤트 (마우스 & 터치)
     function updateDropX(clientX) {
       const rect = canvas.getBoundingClientRect();
       const scaleX = WIDTH / rect.width;
       const rawX = (clientX - rect.left) * scaleX;
       const r = CHARACTERS[currentLevel].radius;
-      dropX = Math.max(r + 6, Math.min(WIDTH - r - 6, rawX));
+      dropX = Math.max(r + 4, Math.min(WIDTH - r - 4, rawX));
     }
 
-    canvas.addEventListener("mousemove", (e) => updateDropX(e.clientX));
-    canvas.addEventListener("click", (e) => {
+    canvas.addEventListener("mousemove", function (e) { updateDropX(e.clientX); });
+    canvas.addEventListener("click", function (e) {
       updateDropX(e.clientX);
       dropFruit();
     });
-    canvas.addEventListener("touchmove", (e) => {
+    canvas.addEventListener("touchmove", function (e) {
       e.preventDefault();
       if (e.touches[0]) updateDropX(e.touches[0].clientX);
-    }, { passive:
+    }, { passive: false });
+    canvas.addEventListener("touchend", function (e) {
+      e.preventDefault();
+      dropFruit();
+    });
+
+    function stepPhysics() {
+      const subSteps = 6;
+      const dt = 1 / subSteps;
+
+      for (let s = 0; s < subSteps; s++) {
+        for (let i = 0; i < balls.length; i++) {
+          const b = balls[i];
+          b.vy += GRAVITY * dt;
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          b.angle += (b.vx / b.r) * dt * 0.5;
+
+          // 벽 & 바닥 충돌
+          if (b.x - b.r < 0) {
+            b.x = b.r;
+            b.vx = -b.vx * 0.25;
+          } else if (b.x + b.r > WIDTH) {
+            b.x = WIDTH - b.r;
+            b.vx = -b.vx * 0.25;
+          }
+          if (b.y + b.r > HEIGHT) {
+            b.y = HEIGHT - b.r;
+            b.vy = -b.vy * 0.2;
+            b.vx *= 0.94;
+          }
+        }
+
+        // 공끼리 충돌 및 합체 판정
+        const newBalls = [];
+        for (let i = 0; i < balls.length; i++) {
+          const a = balls[i];
+          if (a.merged) continue;
+          for (let j = i + 1; j < balls.length; j++) {
+            const b = balls[j];
+            if (b.merged) continue;
+
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const dist = Math.hypot(dx, dy);
+            const minDist = a.r + b.r;
+
+            if (dist < minDist) {
+              // 같은 단계면 합체
+              if (a.level === b.level) {
+                a.merged = true;
+                b.merged = true;
+                const midX = (a.x + b.x) / 2;
+                const midY = (a.y + b.y) / 2;
+                spawnParticles(midX, midY, CHARACTERS[a.level].color);
+
+                if (a.level < CHARACTERS.length - 1) {
+                  const nextLvl = a.level + 1;
+                  newBalls.push(createBall(nextLvl, midX, midY));
+                  addScore(CHARACTERS[nextLvl].score);
+                  playTone(360 + nextLvl * 45, "sine", 0.16);
+                } else {
+                  addScore(200);
+                  playTone(780, "square", 0.25);
+                }
+                break;
+              } else {
+                // 다른 단계면 탄성 밀어내기
+                const nx = dist === 0 ? 1 : dx / dist;
+                const ny = dist === 0 ? 0 : dy / dist;
+                const overlap = minDist - dist;
+                const totalMass = a.mass + b.mass;
+                a.x -= nx * overlap * (b.mass / totalMass);
+                a.y -= ny * overlap * (b.mass / totalMass);
+                b.x += nx * overlap * (a.mass / totalMass);
+                b.y += ny * overlap * (a.mass / totalMass);
+
+                const rvx = b.vx - a.vx;
+                const rvy = b.vy - a.vy;
+                const velAlongNormal = rvx * nx + rvy * ny;
+                if (velAlongNormal < 0) {
+                  const impulse = -(1.18 * velAlongNormal) / (1 / a.mass + 1 / b.mass);
+                  a.vx -= (impulse / a.mass) * nx;
+                  a.vy -= (impulse / a.mass) * ny;
+                  b.vx += (impulse / b.mass) * nx;
+                  b.vy += (impulse / b.mass) * ny;
+                }
+                a.vx *= 0.985;
+                b.vx *= 0.985;
+              }
+            }
+          }
+        }
+        if (newBalls.length > 0) {
+          balls = balls.filter(function (b) { return !b.merged; }).concat(newBalls);
+        }
+      }
+    }
+
+    function checkGameOver() {
+      if (isGameOver) return;
+      const now = Date.now();
+      for (let i = 0; i < balls.length; i++) {
+        const b = balls[i];
+        if (now - b.spawnTime > 1600) {
+          if (b.y - b.r < DEADLINE_Y && Math.abs(b.vy) < 0.4) {
+            isGameOver = true;
+            document.getElementById("finalScoreText").textContent = "최종 점수: " + score + "점";
+            document.getElementById("gameOverModal").style.display = "flex";
+            playTone(180, "sawtooth", 0.4);
+            break;
+          }
+        }
+      }
+    }
+
+    function resetGame() {
+      balls = [];
+      score = 0;
+      document.getElementById("score").textContent = "0";
+      currentLevel = Math.floor(Math.random() * 5);
+      nextLevel = Math.floor(Math.random() * 5);
+      drawNextPreview();
+      canDrop = true;
+      isGameOver = false;
+      particles = [];
+      document.getElementById("gameOverModal").style.display = "none";
+    }
+
+    document.getElementById("restartBtn").addEventListener("click", resetGame);
+    document.getElementById("modalRestartBtn").addEventListener("click", resetGame);
+
+    function loop() {
+      if (!isGameOver) {
+        stepPhysics();
+        checkGameOver();
+      }
+
+      ctx.clearRect(0, 0, WIDTH, HEIGHT);
+
+      // 데드라인 점선
+      ctx.save();
+      ctx.beginPath();
+      ctx.setLineDash([8, 6]);
+      ctx.moveTo(0, DEADLINE_Y);
+      ctx.lineTo(WIDTH, DEADLINE_Y);
+      ctx.strokeStyle = "rgba(214, 48, 49, 0.55)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+
+      // 드롭 가이드라인 & 대기 공
+      if (canDrop && !isGameOver) {
+        const r = CHARACTERS[currentLevel].radius;
+        const clampedX = Math.max(r + 4, Math.min(WIDTH - r - 4, dropX));
+        ctx.save();
+        ctx.beginPath();
+        ctx.setLineDash([4, 4]);
+        ctx.moveTo(clampedX, 52);
+        ctx.lineTo(clampedX, HEIGHT);
+        ctx.strokeStyle = "rgba(0, 0, 0, 0.15)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.restore();
+
+        drawCharacterBall(ctx, currentLevel, clampedX, 52, r, 0);
+      }
+
+      // 공 렌더링
+      for (let i = 0; i < balls.length; i++) {
+        const b = balls[i];
+        drawCharacterBall(ctx, b.level, b.x, b.y, b.r, b.angle);
+      }
+
+      // 합체 파티클 렌더링
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= 0.04;
+        if (p.life <= 0) {
+          particles.splice(i, 1);
+          continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = p.life;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    drawNextPreview();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
