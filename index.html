@@ -24,7 +24,7 @@
     }
     header {
       width: 100%;
-      max-width: 900px;
+      max-width: 960px;
       padding: 16px 20px 8px;
       display: flex;
       justify-content: space-between;
@@ -62,14 +62,18 @@
     button:hover {
       background: #4d547a;
     }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
     .main-container {
       display: flex;
       justify-content: center;
       align-items: flex-start;
-      gap: 24px;
+      gap: 22px;
       padding: 10px 16px 30px;
       width: 100%;
-      max-width: 900px;
+      max-width: 960px;
       flex-wrap: wrap;
     }
     .game-wrapper {
@@ -140,603 +144,59 @@
       display: none;
       position: absolute;
       inset: 0;
-      background: rgba(20, 22, 34, 0.88);
+      background: rgba(20, 22, 34, 0.9);
       flex-direction: column;
       justify-content: center;
       align-items: center;
       z-index: 20;
       text-align: center;
-      padding: 20px;
+      padding: 24px;
     }
     #gameOverModal h2 {
       font-size: 2rem;
-      margin: 0 0 8px;
+      margin: 0 0 6px;
       color: #ff6b6b;
     }
     #gameOverModal p {
       font-size: 1.15rem;
-      margin: 0 0 20px;
-      color: #fff;
-    }
-    #gameOverModal button {
-      background: #ff6b6b;
-      font-size: 1.05rem;
-      padding: 12px 28px;
-      border: none;
-    }
-    .sidebar {
-      width: 260px;
-      max-width: 94vw;
-      background: rgba(255, 255, 255, 0.07);
-      border-radius: 16px;
-      padding: 16px;
-    }
-    .sidebar h3 {
-      margin: 0 0 12px;
-      font-size: 1rem;
+      margin: 0 0 16px;
       color: #ffd166;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-      padding-bottom: 8px;
+      font-weight: 700;
     }
-    .evo-list {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-    .evo-item {
+    .rank-submit-box {
       display: flex;
-      align-items: center;
+      flex-direction: column;
       gap: 8px;
-      background: rgba(0, 0, 0, 0.22);
-      padding: 6px 8px;
+      width: 100%;
+      max-width: 260px;
+      margin-bottom: 16px;
+    }
+    .rank-submit-box input {
+      padding: 10px 12px;
       border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      font-size: 0.95rem;
+      text-align: center;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .rank-submit-box input::placeholder {
+      color: #a0a8c0;
+    }
+    #submitScoreBtn {
+      background: #00b894;
+      border: none;
+      padding: 10px;
+      font-size: 0.95rem;
+    }
+    #submitStatus {
       font-size: 0.82rem;
-      font-weight: 600;
+      color: #81ecec;
+      min-height: 18px;
     }
-    .evo-thumb {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
-      flex-shrink: 0;
-      border: 1.5px solid rgba(255, 255, 255, 0.4);
-      object-fit: cover;
-    }
-  </style>
-</head>
-<body>
-  <header>
-    <div class="title-area">
-      <h1>지력 게임</h1>
-      <span>SOOP 지력사무소 공식 수박게임</span>
-    </div>
-    <div class="controls">
-      <button id="soundBtn">🔊 효과음 ON</button>
-      <button id="restartBtn">🔄 다시 시작</button>
-    </div>
-  </header>
-
-  <div class="main-container">
-    <div class="game-wrapper">
-      <div class="hud">
-        <div class="score-box">
-          <span class="score-label">현재 점수</span>
-          <span class="score-value" id="score">0</span>
-        </div>
-        <div class="score-box">
-          <span class="score-label">최고 점수</span>
-          <span class="score-value" id="bestScore">0</span>
-        </div>
-        <div class="next-box">
-          <span class="next-label">다음</span>
-          <canvas id="nextCanvas" width="92" height="92"></canvas>
-        </div>
-      </div>
-
-      <div id="canvas-container">
-        <canvas id="gameCanvas" width="420" height="620"></canvas>
-        <div id="gameOverModal">
-          <h2>GAME OVER</h2>
-          <p id="finalScoreText">최종 점수: 0점</p>
-          <button id="modalRestartBtn">다시 도전하기</button>
-        </div>
-      </div>
-    </div>
-
-    <aside class="sidebar">
-      <h3>진화 순서 (1 → 11단계)</h3>
-      <div class="evo-list" id="evoList"></div>
-    </aside>
-  </div>
-
-  <script>
-    const CHARACTERS = [
-      { level: 1,  name: "피티",  base: "1 피티",  radius: 18,  score: 2,   color: "#ff7675", zoom: 1.05 },
-      { level: 2,  name: "쿼카",  base: "2 쿼카",  radius: 24,  score: 4,   color: "#fd79a8", zoom: 1.18 },
-      { level: 3,  name: "싱유",  base: "3 싱유",  radius: 31,  score: 8,   color: "#74b9ff", zoom: 1.05 },
-      { level: 4,  name: "이투",  base: "4 이투",  radius: 38,  score: 14,  color: "#0984e3", zoom: 1.05 },
-      { level: 5,  name: "아련",  base: "5 아련",  radius: 46,  score: 22,  color: "#ffeaa7", zoom: 1.12 },
-      { level: 6,  name: "나양",  base: "6 나양",  radius: 54,  score: 32,  color: "#d63031", zoom: 1.05 },
-      { level: 7,  name: "츄리",  base: "7 츄리",  radius: 63,  score: 44,  color: "#fdcb6e", zoom: 1.05 },
-      { level: 8,  name: "라무",  base: "8 라무",  radius: 73,  score: 58,  color: "#e17055", zoom: 1.05 },
-      { level: 9,  name: "병살",  base: "9 병살",  radius: 84,  score: 74,  color: "#a29bfe", zoom: 1.05 },
-      { level: 10, name: "메루",  base: "10 메루", radius: 96,  score: 92,  color: "#6c5ce7", zoom: 1.05 },
-      { level: 11, name: "피티(왕)", base: "11 피티", radius: 110, score: 120, color: "#00b894", zoom: 1.05 }
-    ];
-
-    const EXTENSIONS = [".png", ".PNG", ".jpg", ".JPG", ".jpeg", ".JPEG"];
-    const croppedSprites = new Array(CHARACTERS.length).fill(null);
-
-    function createCircularSprite(img, zoom = 1.05) {
-      const size = 256;
-      const off = document.createElement("canvas");
-      off.width = size;
-      off.height = size;
-      const ctx = off.getContext("2d");
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2);
-      ctx.closePath();
-      ctx.clip();
-
-      const minSide = Math.min(img.width, img.height);
-      const cropSide = minSide / zoom;
-      const sx = (img.width - cropSide) / 2;
-      const sy = (img.height - cropSide) / 2;
-
-      ctx.drawImage(img, sx, sy, cropSide, cropSide, 0, 0, size, size);
-      ctx.restore();
-
-      ctx.beginPath();
-      ctx.arc(size / 2, size / 2, size / 2 - 2, 0, Math.PI * 2);
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.75)";
-      ctx.stroke();
-
-      return off;
-    }
-
-    function loadCharacterImage(index, extIdx = 0) {
-      const char = CHARACTERS[index];
-      if (extIdx >= EXTENSIONS.length) return;
-      const img = new Image();
-      img.src = encodeURI(char.base + EXTENSIONS[extIdx]);
-      img.onload = () => {
-        const sprite = createCircularSprite(img, char.zoom);
-        croppedSprites[index] = sprite;
-        const el = document.getElementById("thumb-" + index);
-        if (el) el.src = sprite.toDataURL();
-        drawNextPreview();
-      };
-      img.onerror = () => {
-        loadCharacterImage(index, extIdx + 1);
-      };
-    }
-
-    const evoListEl = document.getElementById("evoList");
-    CHARACTERS.forEach((char, idx) => {
-      const item = document.createElement("div");
-      item.className = "evo-item";
-      item.innerHTML =
-        '<img class="evo-thumb" id="thumb-' + idx + '" style="background:' + char.color + '" alt="' + char.name + '" />' +
-        '<span>' + char.level + '. ' + char.name + '</span>';
-      evoListEl.appendChild(item);
-      loadCharacterImage(idx);
-    });
-
-    let soundEnabled = true;
-    let audioCtx = null;
-    function playTone(freq, type, duration) {
-      if (!soundEnabled) return;
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = type || "sine";
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + duration);
-    }
-
-    document.getElementById("soundBtn").addEventListener("click", function (e) {
-      soundEnabled = !soundEnabled;
-      e.target.textContent = soundEnabled ? "🔊 효과음 ON" : "🔇 효과음 OFF";
-    });
-
-    const WIDTH = 420;
-    const HEIGHT = 620;
-    const DEADLINE_Y = 105;
-    const SPAWN_Y = 48;
-    const GRAVITY = 0.42;
-
-    let balls = [];
-    let nextId = 1;
-    let score = 0;
-    let bestScore = Number(localStorage.getItem("jiryeok_best") || 0);
-    document.getElementById("bestScore").textContent = bestScore;
-
-    let currentLevel = Math.floor(Math.random() * 5);
-    let nextLevel = Math.floor(Math.random() * 5);
-    let dropX = WIDTH / 2;
-    let canDrop = true;
-    let isGameOver = false;
-    let isDanger = false;
-    let particles = [];
-
-    const canvas = document.getElementById("gameCanvas");
-    const ctx = canvas.getContext("2d");
-    const nextCanvas = document.getElementById("nextCanvas");
-    const nextCtx = nextCanvas.getContext("2d");
-
-    function drawCharacterBall(context, level, x, y, radius, angle) {
-      const char = CHARACTERS[level];
-      const sprite = croppedSprites[level];
-      context.save();
-      context.translate(x, y);
-      context.rotate(angle || 0);
-
-      if (sprite) {
-        context.drawImage(sprite, -radius, -radius, radius * 2, radius * 2);
-      } else {
-        context.beginPath();
-        context.arc(0, 0, radius, 0, Math.PI * 2);
-        context.fillStyle = char.color;
-        context.fill();
-        context.fillStyle = "#fff";
-        context.font = "bold " + Math.max(11, Math.floor(radius * 0.42)) + "px sans-serif";
-        context.textAlign = "center";
-        context.textBaseline = "middle";
-        context.fillText(char.name, 0, 0);
-      }
-      context.restore();
-    }
-
-    function drawNextPreview() {
-      nextCtx.clearRect(0, 0, 92, 92);
-      drawCharacterBall(nextCtx, nextLevel, 46, 46, 38, 0);
-    }
-
-    function addScore(pts) {
-      score += pts;
-      document.getElementById("score").textContent = score;
-      if (score > bestScore) {
-        bestScore = score;
-        localStorage.setItem("jiryeok_best", bestScore);
-        document.getElementById("bestScore").textContent = bestScore;
-      }
-    }
-
-    function spawnParticles(x, y, color) {
-      for (let i = 0; i < 14; i++) {
-        const angle = (Math.PI * 2 * i) / 14;
-        const speed = 2 + Math.random() * 4;
-        particles.push({
-          x: x,
-          y: y,
-          vx: Math.cos(angle) * speed,
-          vy: Math.sin(angle) * speed,
-          life: 1,
-          color: color
-        });
-      }
-    }
-
-    function createBall(level, x, y) {
-      const r = CHARACTERS[level].radius;
-      return {
-        id: nextId++,
-        level: level,
-        x: x,
-        y: y,
-        vx: 0,
-        vy: 0,
-        r: r,
-        mass: r * r,
-        angle: 0,
-        spawnTime: Date.now(),
-        overTime: 0,
-        merged: false
-      };
-    }
-
-    function isSpawnBlocked(x, r) {
-      for (let i = 0; i < balls.length; i++) {
-        const b = balls[i];
-        const dist = Math.hypot(b.x - x, b.y - SPAWN_Y);
-        if (dist < b.r + r - 2) {
-          return true;
-        }
-      }
-      return false;
-    }
-
-    function dropFruit() {
-      if (!canDrop || isGameOver) return;
-      const r = CHARACTERS[currentLevel].radius;
-      const clampedX = Math.max(r + 4, Math.min(WIDTH - r - 4, dropX));
-      if (isSpawnBlocked(clampedX, r)) return;
-
-      canDrop = false;
-      balls.push(createBall(currentLevel, clampedX, SPAWN_Y));
-      playTone(320, "triangle", 0.09);
-
-      currentLevel = nextLevel;
-      nextLevel = Math.floor(Math.random() * 5);
-      drawNextPreview();
-
-      setTimeout(function () {
-        canDrop = true;
-      }, 450);
-    }
-
-    function updateDropX(clientX) {
-      const rect = canvas.getBoundingClientRect();
-      const scaleX = WIDTH / rect.width;
-      const rawX = (clientX - rect.left) * scaleX;
-      const r = CHARACTERS[currentLevel].radius;
-      dropX = Math.max(r + 4, Math.min(WIDTH - r - 4, rawX));
-    }
-
-    canvas.addEventListener("mousemove", function (e) { updateDropX(e.clientX); });
-    canvas.addEventListener("click", function (e) {
-      updateDropX(e.clientX);
-      dropFruit();
-    });
-    canvas.addEventListener("touchmove", function (e) {
-      e.preventDefault();
-      if (e.touches[0]) updateDropX(e.touches[0].clientX);
-    }, { passive: false });
-    canvas.addEventListener("touchend", function (e) {
-      e.preventDefault();
-      dropFruit();
-    });
-
-    // 진동(떨림)을 억제한 안정화 물리 엔진
-    function stepPhysics() {
-      const subSteps = 8;
-      const dt = 1 / subSteps;
-
-      for (let s = 0; s < subSteps; s++) {
-        for (let i = 0; i < balls.length; i++) {
-          const b = balls[i];
-          b.vy += GRAVITY * dt;
-          b.x += b.vx * dt;
-          b.y += b.vy * dt;
-
-          // 회전 속도 감쇠 및 미세 회전 정지
-          if (Math.abs(b.vx) > 0.08) {
-            b.angle += (b.vx / b.r) * dt * 0.45;
-          }
-
-          // 벽 & 바닥 충돌 (바닥 튕김 최소화)
-          if (b.x - b.r < 0) {
-            b.x = b.r;
-            b.vx = Math.abs(b.vx) * 0.1;
-          } else if (b.x + b.r > WIDTH) {
-            b.x = WIDTH - b.r;
-            b.vx = -Math.abs(b.vx) * 0.1;
-          }
-          if (b.y + b.r > HEIGHT) {
-            b.y = HEIGHT - b.r;
-            if (b.vy > 0) b.vy = -b.vy * 0.08;
-            if (Math.abs(b.vy) < 0.25) b.vy = 0;
-            b.vx *= 0.92;
-          }
-        }
-
-        const newBalls = [];
-        for (let i = 0; i < balls.length; i++) {
-          const a = balls[i];
-          if (a.merged) continue;
-          for (let j = i + 1; j < balls.length; j++) {
-            const b = balls[j];
-            if (b.merged) continue;
-
-            const dx = b.x - a.x;
-            const dy = b.y - a.y;
-            const dist = Math.hypot(dx, dy);
-            const minDist = a.r + b.r;
-
-            if (dist < minDist) {
-              if (a.level === b.level) {
-                a.merged = true;
-                b.merged = true;
-                const midX = (a.x + b.x) / 2;
-                const midY = (a.y + b.y) / 2;
-                spawnParticles(midX, midY, CHARACTERS[a.level].color);
-
-                if (a.level < CHARACTERS.length - 1) {
-                  const nextLvl = a.level + 1;
-                  const mergedBall = createBall(nextLvl, midX, midY);
-                  mergedBall.spawnTime = Date.now() - 400;
-                  newBalls.push(mergedBall);
-                  addScore(CHARACTERS[nextLvl].score);
-                  playTone(360 + nextLvl * 45, "sine", 0.16);
-                } else {
-                  addScore(200);
-                  playTone(780, "square", 0.25);
-                }
-                break;
-              } else {
-                const nx = dist === 0 ? 1 : dx / dist;
-                const ny = dist === 0 ? 0 : dy / dist;
-                const overlap = minDist - dist;
-
-                // 0.35px 이하 미세 겹침은 무시하고, 나머지 겹침의 45%만 부드럽게 밀어 연쇄 진동 방지
-                const slop = 0.35;
-                if (overlap > slop) {
-                  const corr = (overlap - slop) * 0.45;
-                  const totalMass = a.mass + b.mass;
-                  a.x -= nx * corr * (b.mass / totalMass);
-                  a.y -= ny * corr * (b.mass / totalMass);
-                  b.x += nx * corr * (a.mass / totalMass);
-                  b.y += ny * corr * (a.mass / totalMass);
-                }
-
-                // 속도 충격량 계산 (저탄성 + 마찰 감쇠로 떨림 흡수)
-                const rvx = b.vx - a.vx;
-                const rvy = b.vy - a.vy;
-                const velAlongNormal = rvx * nx + rvy * ny;
-                if (velAlongNormal < 0) {
-                  const restitution = Math.abs(velAlongNormal) < 0.6 ? 0.0 : 0.12;
-                  const impulse = (-(1 + restitution) * velAlongNormal) / (1 / a.mass + 1 / b.mass);
-                  a.vx -= (impulse / a.mass) * nx;
-                  a.vy -= (impulse / a.mass) * ny;
-                  b.vx += (impulse / b.mass) * nx;
-                  b.vy += (impulse / b.mass) * ny;
-
-                  // 접선 마찰력 적용 (구슬끼리 무한 회전/미끄러짐 억제)
-                  const tx = -ny;
-                  const ty = nx;
-                  const velAlongTangent = rvx * tx + rvy * ty;
-                  const frictionImpulse = -velAlongTangent * 0.15 / (1 / a.mass + 1 / b.mass);
-                  a.vx -= (frictionImpulse / a.mass) * tx;
-                  a.vy -= (frictionImpulse / a.mass) * ty;
-                  b.vx += (frictionImpulse / b.mass) * tx;
-                  b.vy += (frictionImpulse / b.mass) * ty;
-                }
-              }
-            }
-          }
-        }
-        if (newBalls.length > 0) {
-          balls = balls.filter(function (b) { return !b.merged; }).concat(newBalls);
-        }
-      }
-
-      // 프레임 마지막에 아주 미세한 떨림 속도 강제 잠금 (안착 안정화)
-      for (let i = 0; i < balls.length; i++) {
-        const b = balls[i];
-        b.vx *= 0.985;
-        b.vy *= 0.992;
-        if (Math.abs(b.vx) < 0.04) b.vx = 0;
-        if (Math.abs(b.vy) < 0.04 && b.y + b.r >= HEIGHT - 1) b.vy = 0;
-      }
-    }
-
-    let lastCheckTime = performance.now();
-    function checkGameOver(now) {
-      const dtSec = Math.min((now - lastCheckTime) / 1000, 0.1);
-      lastCheckTime = now;
-      if (isGameOver) return;
-
-      const currentMs = Date.now();
-      let anyOver = false;
-
-      for (let i = 0; i < balls.length; i++) {
-        const b = balls[i];
-        if (currentMs - b.spawnTime > 1100) {
-          if (b.y - b.r < DEADLINE_Y) {
-            b.overTime += dtSec;
-            anyOver = true;
-            if (b.overTime >= 1.2) {
-              isGameOver = true;
-              document.getElementById("finalScoreText").textContent = "최종 점수: " + score + "점";
-              document.getElementById("gameOverModal").style.display = "flex";
-              playTone(180, "sawtooth", 0.4);
-              return;
-            }
-          } else {
-            b.overTime = Math.max(0, b.overTime - dtSec * 2);
-          }
-        }
-      }
-      isDanger = anyOver;
-    }
-
-    function resetGame() {
-      balls = [];
-      score = 0;
-      document.getElementById("score").textContent = "0";
-      currentLevel = Math.floor(Math.random() * 5);
-      nextLevel = Math.floor(Math.random() * 5);
-      drawNextPreview();
-      canDrop = true;
-      isGameOver = false;
-      isDanger = false;
-      particles = [];
-      lastCheckTime = performance.now();
-      document.getElementById("gameOverModal").style.display = "none";
-    }
-
-    document.getElementById("restartBtn").addEventListener("click", resetGame);
-    document.getElementById("modalRestartBtn").addEventListener("click", resetGame);
-
-    function loop(now) {
-      if (!isGameOver) {
-        stepPhysics();
-        checkGameOver(now);
-      }
-
-      ctx.clearRect(0, 0, WIDTH, HEIGHT);
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.setLineDash([8, 6]);
-      ctx.moveTo(0, DEADLINE_Y);
-      ctx.lineTo(WIDTH, DEADLINE_Y);
-      if (isDanger) {
-        const blink = Math.floor(now / 150) % 2 === 0;
-        ctx.strokeStyle = blink ? "#ff0000" : "rgba(255, 0, 0, 0.35)";
-        ctx.lineWidth = 3.5;
-      } else {
-        ctx.strokeStyle = "rgba(214, 48, 49, 0.55)";
-        ctx.lineWidth = 2;
-      }
-      ctx.stroke();
-      ctx.restore();
-
-      if (canDrop && !isGameOver) {
-        const r = CHARACTERS[currentLevel].radius;
-        const clampedX = Math.max(r + 4, Math.min(WIDTH - r - 4, dropX));
-        const blocked = isSpawnBlocked(clampedX, r);
-
-        ctx.save();
-        ctx.beginPath();
-        ctx.setLineDash([4, 4]);
-        ctx.moveTo(clampedX, SPAWN_Y);
-        ctx.lineTo(clampedX, HEIGHT);
-        ctx.strokeStyle = blocked ? "rgba(255, 0, 0, 0.4)" : "rgba(0, 0, 0, 0.15)";
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-
-        if (blocked) ctx.globalAlpha = 0.45;
-        drawCharacterBall(ctx, currentLevel, clampedX, SPAWN_Y, r, 0);
-        ctx.restore();
-      }
-
-      for (let i = 0; i < balls.length; i++) {
-        const b = balls[i];
-        drawCharacterBall(ctx, b.level, b.x, b.y, b.r, b.angle);
-      }
-
-      for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.life -= 0.04;
-        if (p.life <= 0) {
-          particles.splice(i, 1);
-          continue;
-        }
-        ctx.save();
-        ctx.globalAlpha = p.life;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
-        ctx.fillStyle = p.color;
-        ctx.fill();
-        ctx.restore();
-      }
-
-      requestAnimationFrame(loop);
-    }
-
-    drawNextPreview();
-    requestAnimationFrame(loop);
-  </script>
-</body>
-</html>
+    #modalRestartBtn {
+      background: #ff6b6b;
+      font-size: 1rem;
