@@ -24,15 +24,21 @@
       -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     }
     .title-area span { font-size: 0.85rem; color: #a0a8c0; font-weight: 600; }
-    .controls { display: flex; gap: 8px; align-items: center; }
+    .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .player-badge {
-      background: rgba(255, 209, 102, 0.15);
-      border: 1px solid rgba(255, 209, 102, 0.4);
+      background: rgba(255, 209, 102, 0.16);
+      border: 1px solid rgba(255, 209, 102, 0.45);
       color: #ffd166;
-      padding: 6px 12px;
+      padding: 7px 12px;
       border-radius: 10px;
       font-size: 0.84rem;
       font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+    .player-badge:hover {
+      background: rgba(255, 209, 102, 0.28);
+      transform: translateY(-1px);
     }
     button {
       background: #3b405e; color: #fff; border: 1px solid rgba(255, 255, 255, 0.15);
@@ -76,6 +82,7 @@
       z-index: 20; text-align: center; padding: 24px;
     }
     #gameOverModal { display: none; background: rgba(20, 22, 34, 0.92); }
+    #nickEditModal { display: none; z-index: 30; background: rgba(20, 22, 34, 0.92); }
     .start-badge {
       background: rgba(255, 209, 102, 0.18);
       border: 1px solid rgba(255, 209, 102, 0.5);
@@ -93,6 +100,9 @@
     }
     #gameOverModal h2 {
       background: none; -webkit-text-fill-color: #ff6b6b; color: #ff6b6b;
+    }
+    #nickEditModal h2 {
+      font-size: 1.6rem;
     }
     .overlay-desc {
       font-size: 0.92rem; color: #cbd2e6; line-height: 1.5; margin: 0 0 22px;
@@ -113,14 +123,18 @@
       background: rgba(255, 255, 255, 0.18);
     }
     .input-card input::placeholder { color: #9aa3bd; font-weight: 400; }
-    #startGameBtn {
+    #startGameBtn, #saveNickBtn {
       background: linear-gradient(135deg, #ff6b6b, #ff8e53);
-      border: none; padding: 13px 20px; font-size: 1.08rem;
+      border: none; padding: 13px 20px; font-size: 1.05rem;
       border-radius: 12px; box-shadow: 0 6px 18px rgba(255, 107, 107, 0.4);
     }
-    #startGameBtn:hover {
+    #startGameBtn:hover, #saveNickBtn:hover {
       background: linear-gradient(135deg, #ff7b7b, #ff9d66);
     }
+    .btn-row {
+      display: flex; gap: 8px; width: 100%;
+    }
+    .btn-row button { flex: 1; }
     .warn-text {
       font-size: 0.82rem; color: #ff7675; min-height: 18px; font-weight: 600;
     }
@@ -171,7 +185,7 @@
       <span>SOOP 지력사무소 공식 수박게임</span>
     </div>
     <div class="controls">
-      <span class="player-badge" id="playerBadge" style="display:none;">👤 플레이어</span>
+      <button type="button" class="player-badge" id="playerBadge" title="클릭해서 닉네임 변경">👤 닉네임 설정 ✏️</button>
       <button id="soundBtn">🔊 효과음 ON</button>
       <button id="restartBtn">🔄 다시 시작</button>
     </div>
@@ -203,7 +217,7 @@
           <h2>지력 게임</h2>
           <p class="overlay-desc">
             같은 멤버를 합쳐 11단계 왕 피티까지 진화시키세요!<br/>
-            닉네임을 입력하고 게임을 시작하면 실시간 랭킹에 도전할 수 있습니다.
+            닉네임은 언제든지 원하는 대로 변경할 수 있습니다.
           </p>
           <div class="input-card">
             <input type="text" id="startNicknameInput" maxlength="12" placeholder="닉네임 입력 (미입력 시 익명)" />
@@ -213,12 +227,29 @@
           <span class="start-hint">클릭 또는 터치해서 멤버를 떨어뜨리세요</span>
         </div>
 
+        <!-- 언제든 열 수 있는 닉네임 변경 모달 -->
+        <div class="overlay-modal" id="nickEditModal">
+          <div class="start-badge">닉네임 변경</div>
+          <h2>새 닉네임 입력</h2>
+          <p class="overlay-desc">
+            변경할 닉네임을 입력하면 현재 게임과 다음 랭킹 등록부터 바로 적용됩니다.
+          </p>
+          <div class="input-card">
+            <input type="text" id="editNicknameInput" maxlength="12" placeholder="새 닉네임 입력 (최대 12자)" />
+            <div class="warn-text" id="editWarnText"></div>
+            <div class="btn-row">
+              <button type="button" id="cancelNickBtn">취소</button>
+              <button type="button" id="saveNickBtn">변경 완료</button>
+            </div>
+          </div>
+        </div>
+
         <!-- 게임 오버 화면 -->
         <div class="overlay-modal" id="gameOverModal">
           <h2>GAME OVER</h2>
           <p id="finalScoreText">최종 점수: 0점</p>
           <div class="input-card">
-            <input type="text" id="nicknameInput" maxlength="12" placeholder="닉네임 입력 (최대 12자)" />
+            <input type="text" id="nicknameInput" maxlength="12" placeholder="닉네임 입력/수정 (최대 12자)" />
             <button id="submitScoreBtn">🏆 실시간 랭킹 등록</button>
             <div id="submitStatus"></div>
           </div>
@@ -352,27 +383,75 @@
     const startWarnText = document.getElementById("startWarnText");
     const startGameBtn = document.getElementById("startGameBtn");
     const playerBadge = document.getElementById("playerBadge");
+    const nickEditModal = document.getElementById("nickEditModal");
+    const editNicknameInput = document.getElementById("editNicknameInput");
+    const editWarnText = document.getElementById("editWarnText");
+    const saveNickBtn = document.getElementById("saveNickBtn");
+    const cancelNickBtn = document.getElementById("cancelNickBtn");
     const nicknameInput = document.getElementById("nicknameInput");
     const submitScoreBtn = document.getElementById("submitScoreBtn");
     const submitStatus = document.getElementById("submitStatus");
     const rankListEl = document.getElementById("rankList");
 
     let isGameStarted = false;
+    let isEditingNick = false;
     let currentNickname = localStorage.getItem("jiryeok_nickname") || "";
     if (!isCleanNickname(currentNickname)) currentNickname = "";
     let scoreSubmitted = false;
 
-    startNicknameInput.value = currentNickname;
-    nicknameInput.value = currentNickname;
-
-    function updatePlayerBadge(nick) {
-      if (nick) {
-        playerBadge.textContent = "👤 " + nick;
-        playerBadge.style.display = "inline-block";
-      } else {
-        playerBadge.style.display = "none";
-      }
+    function syncNicknameInputs(nick) {
+      startNicknameInput.value = nick;
+      editNicknameInput.value = nick;
+      nicknameInput.value = nick;
+      playerBadge.textContent = nick ? ("👤 " + nick + " ✏️") : "👤 닉네임 설정 ✏️";
     }
+
+    syncNicknameInputs(currentNickname);
+
+    // 상단 플레이어 배지 클릭 시 언제든 닉네임 변경 창 열기
+    playerBadge.addEventListener("click", function () {
+      editWarnText.textContent = "";
+      editNicknameInput.value = currentNickname === "익명" ? "" : currentNickname;
+      isEditingNick = true;
+      nickEditModal.style.display = "flex";
+      setTimeout(function () {
+        editNicknameInput.focus();
+        editNicknameInput.select();
+      }, 30);
+    });
+
+    function closeNickEditModal() {
+      isEditingNick = false;
+      nickEditModal.style.display = "none";
+      lastCheckTime = performance.now();
+    }
+
+    function applyEditedNickname() {
+      const entered = editNicknameInput.value.trim();
+      if (entered && !isCleanNickname(entered)) {
+        editWarnText.textContent = "사용할 수 없는 단어가 포함된 닉네임입니다.";
+        editNicknameInput.focus();
+        return;
+      }
+      currentNickname = entered || "익명";
+      if (entered) {
+        localStorage.setItem("jiryeok_nickname", entered);
+      } else {
+        localStorage.removeItem("jiryeok_nickname");
+      }
+      syncNicknameInputs(entered ? entered : "");
+      if (!entered) {
+        playerBadge.textContent = "👤 익명 ✏️";
+      }
+      closeNickEditModal();
+    }
+
+    saveNickBtn.addEventListener("click", applyEditedNickname);
+    cancelNickBtn.addEventListener("click", closeNickEditModal);
+    editNicknameInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") applyEditedNickname();
+      if (e.key === "Escape") closeNickEditModal();
+    });
 
     function startGame() {
       const entered = startNicknameInput.value.trim();
@@ -385,9 +464,13 @@
       currentNickname = entered || "익명";
       if (entered) {
         localStorage.setItem("jiryeok_nickname", entered);
+      } else {
+        localStorage.removeItem("jiryeok_nickname");
       }
-      nicknameInput.value = currentNickname;
-      updatePlayerBadge(currentNickname);
+      syncNicknameInputs(entered ? entered : "");
+      if (!entered) {
+        playerBadge.textContent = "👤 익명 ✏️";
+      }
 
       startModal.style.display = "none";
       isGameStarted = true;
@@ -398,6 +481,16 @@
     startGameBtn.addEventListener("click", startGame);
     startNicknameInput.addEventListener("keydown", function (e) {
       if (e.key === "Enter") startGame();
+    });
+
+    // 게임 오버 화면에서도 닉네임 입력창 수정 시 즉시 동기화
+    nicknameInput.addEventListener("input", function () {
+      const val = nicknameInput.value.trim();
+      currentNickname = val || "익명";
+      if (val && isCleanNickname(val)) {
+        localStorage.setItem("jiryeok_nickname", val);
+        playerBadge.textContent = "👤 " + val + " ✏️";
+      }
     });
 
     function escapeHtml(str) {
@@ -464,7 +557,7 @@
 
       currentNickname = nick;
       localStorage.setItem("jiryeok_nickname", nick);
-      updatePlayerBadge(nick);
+      syncNicknameInputs(nick);
 
       submitScoreBtn.disabled = true;
       submitStatus.style.color = "#81ecec";
@@ -619,7 +712,7 @@
     }
 
     function dropFruit() {
-      if (!isGameStarted || !canDrop || isGameOver) return;
+      if (!isGameStarted || isEditingNick || !canDrop || isGameOver) return;
       const r = CHARACTERS[currentLevel].radius;
       const clampedX = Math.max(r + 4, Math.min(WIDTH - r - 4, dropX));
       if (isSpawnBlocked(clampedX, r)) return;
@@ -636,7 +729,7 @@
     }
 
     function updateDropX(clientX) {
-      if (!isGameStarted) return;
+      if (!isGameStarted || isEditingNick) return;
       const rect = canvas.getBoundingClientRect();
       const scaleX = WIDTH / rect.width;
       const rawX = (clientX - rect.left) * scaleX;
@@ -772,7 +865,7 @@
     function checkGameOver(now) {
       const dtSec = Math.min((now - lastCheckTime) / 1000, 0.1);
       lastCheckTime = now;
-      if (!isGameStarted || isGameOver) return;
+      if (!isGameStarted || isEditingNick || isGameOver) return;
 
       const currentMs = Date.now();
       let anyOver = false;
@@ -788,7 +881,7 @@
               scoreSubmitted = false;
               submitScoreBtn.disabled = false;
               submitStatus.textContent = "";
-              nicknameInput.value = currentNickname;
+              nicknameInput.value = currentNickname === "익명" ? "" : currentNickname;
               document.getElementById("finalScoreText").textContent = "최종 점수: " + score.toLocaleString() + "점";
               document.getElementById("gameOverModal").style.display = "flex";
               playTone(180, "sawtooth", 0.4);
@@ -825,7 +918,7 @@
     document.getElementById("modalRestartBtn").addEventListener("click", resetGame);
 
     function loop(now) {
-      if (isGameStarted && !isGameOver) {
+      if (isGameStarted && !isEditingNick && !isGameOver) {
         stepPhysics();
         checkGameOver(now);
       }
@@ -848,7 +941,7 @@
       ctx.stroke();
       ctx.restore();
 
-      if (isGameStarted && canDrop && !isGameOver) {
+      if (isGameStarted && !isEditingNick && canDrop && !isGameOver) {
         const r = CHARACTERS[currentLevel].radius;
         const clampedX = Math.max(r + 4, Math.min(WIDTH - r - 4, dropX));
         const blocked = isSpawnBlocked(clampedX, r);
