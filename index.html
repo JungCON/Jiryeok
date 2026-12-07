@@ -351,7 +351,7 @@
     const HEIGHT = 620;
     const DEADLINE_Y = 105;
     const SPAWN_Y = 48;
-    const GRAVITY = 0.45;
+    const GRAVITY = 0.42;
 
     let balls = [];
     let nextId = 1;
@@ -443,7 +443,6 @@
       };
     }
 
-    // 스폰 위치에 이미 공이 막고 있는지 확인 (광클 겹침 방지)
     function isSpawnBlocked(x, r) {
       for (let i = 0; i < balls.length; i++) {
         const b = balls[i];
@@ -459,8 +458,6 @@
       if (!canDrop || isGameOver) return;
       const r = CHARACTERS[currentLevel].radius;
       const clampedX = Math.max(r + 4, Math.min(WIDTH - r - 4, dropX));
-
-      // 스폰 지점이 꽉 막혀 있으면 광클 드롭 차단
       if (isSpawnBlocked(clampedX, r)) return;
 
       canDrop = false;
@@ -498,8 +495,9 @@
       dropFruit();
     });
 
+    // 진동(떨림)을 억제한 안정화 물리 엔진
     function stepPhysics() {
-      const subSteps = 6;
+      const subSteps = 8;
       const dt = 1 / subSteps;
 
       for (let s = 0; s < subSteps; s++) {
@@ -508,19 +506,25 @@
           b.vy += GRAVITY * dt;
           b.x += b.vx * dt;
           b.y += b.vy * dt;
-          b.angle += (b.vx / b.r) * dt * 0.5;
 
+          // 회전 속도 감쇠 및 미세 회전 정지
+          if (Math.abs(b.vx) > 0.08) {
+            b.angle += (b.vx / b.r) * dt * 0.45;
+          }
+
+          // 벽 & 바닥 충돌 (바닥 튕김 최소화)
           if (b.x - b.r < 0) {
             b.x = b.r;
-            b.vx = -b.vx * 0.25;
+            b.vx = Math.abs(b.vx) * 0.1;
           } else if (b.x + b.r > WIDTH) {
             b.x = WIDTH - b.r;
-            b.vx = -b.vx * 0.25;
+            b.vx = -Math.abs(b.vx) * 0.1;
           }
           if (b.y + b.r > HEIGHT) {
             b.y = HEIGHT - b.r;
-            b.vy = -b.vy * 0.2;
-            b.vx *= 0.94;
+            if (b.vy > 0) b.vy = -b.vy * 0.08;
+            if (Math.abs(b.vy) < 0.25) b.vy = 0;
+            b.vx *= 0.92;
           }
         }
 
@@ -548,7 +552,6 @@
                 if (a.level < CHARACTERS.length - 1) {
                   const nextLvl = a.level + 1;
                   const mergedBall = createBall(nextLvl, midX, midY);
-                  // 합체 직후 잠깐의 유예 시간 부여
                   mergedBall.spawnTime = Date.now() - 400;
                   newBalls.push(mergedBall);
                   addScore(CHARACTERS[nextLvl].score);
@@ -562,24 +565,40 @@
                 const nx = dist === 0 ? 1 : dx / dist;
                 const ny = dist === 0 ? 0 : dy / dist;
                 const overlap = minDist - dist;
-                const totalMass = a.mass + b.mass;
-                a.x -= nx * overlap * (b.mass / totalMass);
-                a.y -= ny * overlap * (b.mass / totalMass);
-                b.x += nx * overlap * (a.mass / totalMass);
-                b.y += ny * overlap * (a.mass / totalMass);
 
+                // 0.35px 이하 미세 겹침은 무시하고, 나머지 겹침의 45%만 부드럽게 밀어 연쇄 진동 방지
+                const slop = 0.35;
+                if (overlap > slop) {
+                  const corr = (overlap - slop) * 0.45;
+                  const totalMass = a.mass + b.mass;
+                  a.x -= nx * corr * (b.mass / totalMass);
+                  a.y -= ny * corr * (b.mass / totalMass);
+                  b.x += nx * corr * (a.mass / totalMass);
+                  b.y += ny * corr * (a.mass / totalMass);
+                }
+
+                // 속도 충격량 계산 (저탄성 + 마찰 감쇠로 떨림 흡수)
                 const rvx = b.vx - a.vx;
                 const rvy = b.vy - a.vy;
                 const velAlongNormal = rvx * nx + rvy * ny;
                 if (velAlongNormal < 0) {
-                  const impulse = -(1.18 * velAlongNormal) / (1 / a.mass + 1 / b.mass);
+                  const restitution = Math.abs(velAlongNormal) < 0.6 ? 0.0 : 0.12;
+                  const impulse = (-(1 + restitution) * velAlongNormal) / (1 / a.mass + 1 / b.mass);
                   a.vx -= (impulse / a.mass) * nx;
                   a.vy -= (impulse / a.mass) * ny;
                   b.vx += (impulse / b.mass) * nx;
                   b.vy += (impulse / b.mass) * ny;
+
+                  // 접선 마찰력 적용 (구슬끼리 무한 회전/미끄러짐 억제)
+                  const tx = -ny;
+                  const ty = nx;
+                  const velAlongTangent = rvx * tx + rvy * ty;
+                  const frictionImpulse = -velAlongTangent * 0.15 / (1 / a.mass + 1 / b.mass);
+                  a.vx -= (frictionImpulse / a.mass) * tx;
+                  a.vy -= (frictionImpulse / a.mass) * ty;
+                  b.vx += (frictionImpulse / b.mass) * tx;
+                  b.vy += (frictionImpulse / b.mass) * ty;
                 }
-                a.vx *= 0.985;
-                b.vx *= 0.985;
               }
             }
           }
@@ -588,9 +607,17 @@
           balls = balls.filter(function (b) { return !b.merged; }).concat(newBalls);
         }
       }
+
+      // 프레임 마지막에 아주 미세한 떨림 속도 강제 잠금 (안착 안정화)
+      for (let i = 0; i < balls.length; i++) {
+        const b = balls[i];
+        b.vx *= 0.985;
+        b.vy *= 0.992;
+        if (Math.abs(b.vx) < 0.04) b.vx = 0;
+        if (Math.abs(b.vy) < 0.04 && b.y + b.r >= HEIGHT - 1) b.vy = 0;
+      }
     }
 
-    // 누적 체류 시간 기반 게임오버 판정 (광클/흔들림 우회 방지)
     let lastCheckTime = performance.now();
     function checkGameOver(now) {
       const dtSec = Math.min((now - lastCheckTime) / 1000, 0.1);
@@ -602,12 +629,10 @@
 
       for (let i = 0; i < balls.length; i++) {
         const b = balls[i];
-        // 떨어진 지 1.1초 이상 지난 공만 판정
         if (currentMs - b.spawnTime > 1100) {
           if (b.y - b.r < DEADLINE_Y) {
             b.overTime += dtSec;
             anyOver = true;
-            // 데드라인 위에 1.2초 이상 머무르면 즉시 게임오버
             if (b.overTime >= 1.2) {
               isGameOver = true;
               document.getElementById("finalScoreText").textContent = "최종 점수: " + score + "점";
@@ -649,7 +674,6 @@
 
       ctx.clearRect(0, 0, WIDTH, HEIGHT);
 
-      // 데드라인 점선 (위험 상태면 진한 빨간색으로 굵게 경고)
       ctx.save();
       ctx.beginPath();
       ctx.setLineDash([8, 6]);
@@ -666,7 +690,6 @@
       ctx.stroke();
       ctx.restore();
 
-      // 드롭 가이드라인 & 대기 공
       if (canDrop && !isGameOver) {
         const r = CHARACTERS[currentLevel].radius;
         const clampedX = Math.max(r + 4, Math.min(WIDTH - r - 4, dropX));
@@ -686,13 +709,11 @@
         ctx.restore();
       }
 
-      // 공 렌더링
       for (let i = 0; i < balls.length; i++) {
         const b = balls[i];
         drawCharacterBall(ctx, b.level, b.x, b.y, b.r, b.angle);
       }
 
-      // 합체 파티클 렌더링
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.x += p.vx;
